@@ -13,7 +13,7 @@ SplashScreen.preventAutoHideAsync(); // Garde l'écran de démarrage affiché ta
 // Layout racine : il enveloppe tous les écrans de l'application
 export default function RacineLayout() {
   // Expo Router utilise l'export par défaut de ce fichier
-  const { palette } = useTheme(); // Palette claire ou sombre
+  const { mode, palette } = useTheme(); // Mode actif et palette
   const [policesChargees, erreurPolices] = useFonts({ Roboto_400Regular, Roboto_600SemiBold, Roboto_700Bold }); // Charge les trois graisses
 
   useEffect(() => {
@@ -26,7 +26,11 @@ export default function RacineLayout() {
   return (
     // Layout racine : la pile principale, qui contient les deux groupes
     <>
-      <StatusBar style="auto" /* Icônes foncées en mode clair, claires en mode sombre */ />
+      <StatusBar
+        style={
+          mode === "sombre" ? "light" : "dark"
+        } /* Icônes claires en mode sombre, foncées en mode clair : suit aussi le choix du Profil */
+      />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -34,7 +38,8 @@ export default function RacineLayout() {
         }} /* Pas d'en-tête : chaque écran a son titre */
       >
         <Stack.Screen name="(auth)" /* Groupe Bienvenue, Connexion, Inscription : sa propre pile */ />
-        <Stack.Screen name="(onglets)" /* Groupe des onglets */ />
+        <Stack.Screen name="(onglets)" /* Groupe des onglets de l'étudiant */ />
+        <Stack.Screen name="bailleur" /* Espace bailleur, avec sa propre barre d'onglets */ />
         <Stack.Screen name="demande/[id]" /* Formulaire de demande de visite, par-dessus les onglets */ />
         <Stack.Screen name="paiement/[id]" /* Paiement, par-dessus les onglets */ />
       </Stack>

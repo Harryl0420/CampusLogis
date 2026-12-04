@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
 import { useLocalSearchParams, useRouter } from "expo-router"; // Paramètres de l'adresse et navigation
-import { useState } from "react"; // État local
 import { ScrollView, Share, StyleSheet, View } from "react-native"; // Défilement, partage, conteneur et outils
 import { Badge } from "@/composants/Badge"; // Pastilles d'équipements et badge « Logement vérifié »
 import { Bouton } from "@/composants/Bouton"; // Bouton « Réserver une visite »
@@ -12,10 +11,12 @@ import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
 import { formaterDistance } from "@/utils/formaterDistance"; // 350 devient « 350 m »
+import { ouvrirCarte } from "@/utils/ouvrirCarte"; // Itinéraire dans l'application de cartes
 import { formaterPrix } from "@/utils/formaterPrix"; // 45000 devient « 45 000 FCFA »
 import { BoutonRond } from "../composants/BoutonRond"; // Retour, partager, cœur
 import { CarteBailleur } from "../composants/CarteBailleur"; // Carte du bailleur
 import { Note } from "../composants/Note"; // « ★ 4.9 »
+import { useFavoris } from "../hooks/useFavoris"; // Favoris partagés avec l'onglet Favoris
 import { useLogement } from "../hooks/useLogement"; // Le logement de l'adresse, fourni par le dépôt
 
 // Écran 5. Détail : photos, titre, distance, prix, équipements, bailleur, campus, puis barre de réservation fixe
@@ -23,7 +24,7 @@ export function EcranDetail() {
   const { palette } = useTheme(); // Palette claire ou sombre
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>(); // Paramètre de l'adresse : « l1 » dans /accueil/l1
-  const [favori, setFavori] = useState(false); // Cœur du Détail (partagé avec l'Accueil au chapitre 5)
+  const { estFavori, basculer } = useFavoris(); // Favoris partagés : le cœur met aussi à jour l'onglet Favoris
   const logement = useLogement(id); // Logement correspondant, ou undefined
   const retour = () => (router.canGoBack() ? router.back() : router.replace("/accueil")); // Écran précédent, ou Accueil
 
@@ -41,6 +42,8 @@ export function EcranDetail() {
       </Ecran>
     );
   }
+
+  const favori = estFavori(logement.id); // Vrai si le logement est dans les favoris
 
   const partager = () => {
     // Ouvre le menu de partage du téléphone (WhatsApp, SMS...)
@@ -64,7 +67,7 @@ export function EcranDetail() {
                   icone={favori ? "heart" : "heart-outline"} // Cœur plein si aimé
                   couleur={favori ? "primaire" : "texte"} // Rose si aimé
                   accessibilityLabel={favori ? "Retirer des favoris" : "Ajouter aux favoris"} // Action annoncée
-                  onPress={() => setFavori((actuel) => !actuel)} // Ajoute ou retire le favori
+                  onPress={() => basculer(logement.id)} // Ajoute ou retire le favori, sur tous les écrans
                 />
               </View>
             </View>
@@ -76,18 +79,22 @@ export function EcranDetail() {
           <Texte variante="titre" style={styles.extensible}>
             {logement.nom}
           </Texte>
-          <View style={[styles.pastilleNote, { borderColor: palette.bordure }]}>
-            <Note valeur={logement.note} />
-          </View>
+          {logement.note > 0 ? ( // Un logement tout juste publié n'a pas encore de note
+            <View style={[styles.pastilleNote, { borderColor: palette.bordure }]}>
+              <Note valeur={logement.note} />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.ligne} /* Distance au campus */>
           <Ionicons name="navigate-outline" size={16} color={palette.texteSecondaire} />
           <Texte variante="legende" couleur="texteSecondaire" style={styles.extensible}>
-            {`À ${formaterDistance(logement.distanceMetres)} ${logement.reperage} `}
-            <Texte variante="legende" style={styles.gras}>
-              {`(${logement.minutesAPied} min à pied)`}
-            </Texte>
+            {`${logement.description} `}
+            {logement.minutesAPied > 0 ? (
+              <Texte variante="legende" style={styles.gras}>
+                {`(${logement.minutesAPied} min à pied)`}
+              </Texte>
+            ) : null}
           </Texte>
         </View>
 
@@ -118,29 +125,35 @@ export function EcranDetail() {
 
         <CarteBailleur bailleur={logement.bailleur} />
 
-        <View
-          style={[
-            styles.encart,
-            styles.ligneCampus,
-            { backgroundColor: palette.surface, borderColor: palette.bordure },
-          ]} /* Campus */
-        >
-          <View style={[styles.pictogramme, { backgroundColor: palette.teinte }]}>
-            <Ionicons name="school-outline" size={22} color={palette.primaire} />
+        {logement.campus ? ( // Carte du campus, seulement si le campus le plus proche est connu
+          <View
+            style={[
+              styles.encart,
+              styles.ligneCampus,
+              { backgroundColor: palette.surface, borderColor: palette.bordure },
+            ]} /* Campus */
+          >
+            <View style={[styles.pictogramme, { backgroundColor: palette.teinte }]}>
+              <Ionicons name="school-outline" size={22} color={palette.primaire} />
+            </View>
+            <View style={styles.extensible}>
+              <Texte variante="legende" style={styles.gras}>
+                {logement.campus}
+              </Texte>
+              <Texte
+                variante="legende"
+                couleur="texteSecondaire"
+              >{`Entrée principale à ${formaterDistance(logement.distanceMetres)}`}</Texte>
+            </View>
+            <View style={[styles.itineraire, { backgroundColor: palette.fond }]}>
+              <Lien
+                libelle="Itinéraire"
+                variante="legende"
+                onPress={() => ouvrirCarte(`${logement.campus}, ${logement.ville}`)} // Ouvre l'application de cartes
+              />
+            </View>
           </View>
-          <View style={styles.extensible}>
-            <Texte variante="legende" style={styles.gras}>
-              {logement.campus}
-            </Texte>
-            <Texte
-              variante="legende"
-              couleur="texteSecondaire"
-            >{`Entrée principale à ${formaterDistance(logement.distanceMetres)}`}</Texte>
-          </View>
-          <View style={[styles.itineraire, { backgroundColor: palette.fond }]}>
-            <Lien libelle="Itinéraire" variante="legende" /* Carte géographique, séance 7 */ />
-          </View>
-        </View>
+        ) : null}
       </ScrollView>
 
       <View
@@ -172,8 +185,8 @@ export function EcranDetail() {
 
 const styles = StyleSheet.create({
   // Styles créés une seule fois
-  plein: { flex: 1 }, // Toute la hauteur au-dessus de la barre
-  contenu: { gap: espacements.m, paddingBottom: espacements.l }, // Pile du contenu
+  plein: { flex: 1, marginHorizontal: -espacements.m }, // Toute la hauteur et toute la largeur de l'écran : la photo n'est plus rognée sur les bords
+  contenu: { gap: espacements.m, paddingHorizontal: espacements.m, paddingBottom: espacements.l }, // Pile du contenu, marges latérales remises à l'intérieur
   photo: { marginHorizontal: -espacements.m, height: 280, overflow: "hidden" }, // Photo de 280 dp, sur toute la largeur de l'écran
   surPhoto: {
     // Couche posée sur la photo

@@ -1,60 +1,72 @@
 import { Ionicons } from "@expo/vector-icons"; // Jeu d'icônes Ionicons, inclus dans Expo
 import { useRouter } from "expo-router"; // Hook de navigation d'Expo Router
-import { ScrollView, StyleSheet, View } from "react-native"; // Défilement, conteneur et outils
-import { Carte } from "@/composants/Carte"; // Composant Carte
+import { FlatList, StyleSheet, View } from "react-native"; // Liste défilante, conteneur et outils
+import { Badge } from "@/composants/Badge"; // Badge posé sur la photo
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { espacements } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
-import { formaterDistance } from "@/utils/formaterDistance"; // 350 devient « 350 m »
-import { formaterPrix } from "@/utils/formaterPrix"; // 45000 devient « 45 000 FCFA »
+import { CarteLogement } from "../composants/CarteLogement"; // Carte d'un logement, commune avec l'Accueil
+import { BoutonVisiter } from "../composants/BoutonVisiter"; // Petit bouton « Visiter > »
 import { useFavoris } from "../hooks/useFavoris"; // Logements aimés, fournis par le dépôt
 
-// Onglet Favoris : les logements aimés, en cartes horizontales (les favoris partagés avec l'Accueil arrivent avec l'état global)
+// Écran 9. Favoris : titre, compteur, puis les logements aimés en grandes cartes
 export function EcranFavoris() {
   const { palette } = useTheme(); // Palette claire ou sombre
   const router = useRouter(); // Objet de navigation
-  const favoris = useFavoris(); // Seulement les logements aimés
+  const { favoris } = useFavoris(); // Liste partagée : le cœur du Détail l'alimente
   return (
     // Seul le bord haut est protégé : en bas, la barre d'onglets gère la zone de sécurité
     <Ecran bords={["top"]}>
-      <ScrollView contentContainerStyle={styles.contenu} /* Cadre « Contenu » */>
-        <Texte variante="titre">Favoris</Texte>
-        {favoris.length === 0 ? ( // Rendu conditionnel : état vide
+      <FlatList
+        data={favoris} // Logements aimés
+        keyExtractor={(logement) => logement.id} // Clé unique : l'identifiant
+        contentContainerStyle={styles.liste} // Marges de la liste
+        showsVerticalScrollIndicator={false} // Pas de barre de défilement visible
+        ItemSeparatorComponent={() => <View style={styles.separateur} />} // Écart m entre deux cartes
+        ListHeaderComponent={
+          // Titre, compteur et pastille « Sauvegardés »
+          <View style={styles.entete}>
+            <View style={styles.extensible}>
+              <Texte variante="titre">Mes favoris</Texte>
+              <Texte variante="legende" couleur="texteSecondaire">
+                {`${favoris.length} logement${favoris.length > 1 ? "s" : ""} enregistré${favoris.length > 1 ? "s" : ""}`}
+              </Texte>
+            </View>
+            <Badge libelle="Sauvegardés" icone="heart" />
+          </View>
+        }
+        ListEmptyComponent={
+          // État vide : la maquette ne le dessine pas, le code le prévoit
           <View style={styles.vide}>
-            <Ionicons name="heart-outline" size={56} color={palette.texteSecondaire} /* Icône d'illustration */ />
+            <Ionicons name="heart-outline" size={56} color={palette.texteSecondaire} />
             <Texte couleur="texteSecondaire" style={styles.centre}>
-              Touchez le cœur d’un logement pour le retrouver ici.
+              Touchez le cœur sur le détail d’un logement pour le retrouver ici.
             </Texte>
           </View>
-        ) : (
-          favoris.map((logement) => (
-            // Une carte horizontale par logement aimé
-            <Carte
-              key={logement.id} // Clé unique : l'identifiant
-              disposition="horizontale" // Photo à gauche, textes à droite
-              titre={logement.nom} // Calque Titre
-              info={formaterPrix(logement.prix)} // Calque Info : prix par mois
-              detailInfo="/ mois" // Petit texte après le prix
-              photo={logement.photos[0]} // Première photo seulement : la carte est petite
-              couleurPhoto={logement.couleurPhoto} // Couleur pendant le chargement
-              complement={
-                <Texte variante="legende" couleur="texteSecondaire">
-                  {`À ${formaterDistance(logement.distanceMetres)} ${logement.reperage}`}
-                </Texte>
-              } // Calque ajouté : distance au repère
-              onPress={() => router.push({ pathname: "/accueil/[id]", params: { id: logement.id } })} // Passe sur l'onglet Accueil et y ouvre le Détail
-            />
-          ))
+        }
+        renderItem={({ item }) => (
+          // Même carte que sur l'Accueil ; le bouton « Visiter » remplace la pastille
+          <CarteLogement
+            logement={item}
+            hauteurPhoto={180} // Grande photo de la maquette
+            onPress={() => router.push({ pathname: "/accueil/[id]", params: { id: item.id } })} // Ouvre le Détail, où se trouve le cœur
+            aDroiteDuPrix={
+              <BoutonVisiter onPress={() => router.push({ pathname: "/demande/[id]", params: { id: item.id } })} />
+            }
+          />
         )}
-      </ScrollView>
+      />
     </Ecran>
   ); // Fin du rendu
 }
 
 const styles = StyleSheet.create({
   // Styles créés une seule fois
-  contenu: { gap: espacements.m, paddingTop: espacements.m, paddingBottom: espacements.m }, // Même squelette que l'Accueil
+  liste: { paddingTop: espacements.l, paddingBottom: espacements.l }, // Marges de la liste
+  separateur: { height: espacements.m }, // Écart m entre deux cartes
+  entete: { flexDirection: "row", alignItems: "center", gap: espacements.s, paddingBottom: espacements.m }, // Titre à gauche, pastille à droite
+  extensible: { flex: 1 }, // Prend la place restante
   vide: { alignItems: "center", gap: espacements.m, paddingVertical: espacements.xl }, // Message centré, avec de l'air
   centre: { textAlign: "center" }, // Texte centré
 }); // Fin des styles

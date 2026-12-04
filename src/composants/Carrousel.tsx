@@ -66,7 +66,7 @@ export function Carrousel({ photos, indicateur = "points" }: Props) {
           ))}
         </View>
       ) : null}
-      {indicateur === "compteur" ? ( // Compteur « 1 / 2 » de la maquette du Détail
+      {indicateur === "compteur" && photos.length > 0 ? ( // Compteur « 1 / 2 » de la maquette du Détail, seulement s'il y a des photos
         <View style={[styles.compteur, { backgroundColor: avecOpacite(fonce, 0.7) }]} pointerEvents="none">
           <Texte
             variante="legende"

@@ -1,33 +1,36 @@
 import type { Visite } from "./types"; // Type de la fonctionnalité
 
-// Données fictives de la séance 4 : à la séance 5, les visites viendront du backend
+// Données fictives : seul le fichier depot.ts les lit ; à la séance 5, les visites viendront du backend
 export const visites: readonly Visite[] = [
-  // Les plus récentes d'abord
-  {
-    id: "v3",
-    logement: "Studio Moderne, Cité-Cicam",
-    montant: 2000,
-    date: "24 novembre",
-    heure: "10 h",
-    statut: "À payer",
-    couleurPhoto: "#F4C7D6",
-  }, // Visite à régler
-  {
-    id: "v2",
-    logement: "Chambre meublée, Bonamoussadi",
-    montant: 2000,
-    date: "22 novembre",
-    heure: "15 h",
-    statut: "Confirmée",
-    couleurPhoto: "#D6E4F4",
-  }, // Visite prévue
+  // Les trois visites de la maquette, de la plus proche à la plus ancienne
   {
     id: "v1",
-    logement: "Chambre en Colocation, Yassa",
-    montant: 1500,
-    date: "15 novembre",
-    heure: "9 h",
+    logement: "Studio Confort, Cité-Cicam",
+    date: "Vendredi 15 Mars",
+    creneau: "14:00 - 15:30",
+    statut: "En attente",
+    mention: "Réponse sous 24h",
+    photo: require("../../../assets/images/logements/logement-4.jpg"),
+    couleurPhoto: "#C8E8D0",
+  }, // Le bailleur n'a pas encore répondu
+  {
+    id: "v2",
+    logement: "Chambre Cosy, Bonamoussadi",
+    date: "Samedi 16 Mars",
+    creneau: "10:30 - 11:15",
+    statut: "Confirmée",
+    mention: "Demain",
+    photo: require("../../../assets/images/logements/logement-2.jpg"),
+    couleurPhoto: "#D6E4F4",
+  }, // Rendez-vous confirmé
+  {
+    id: "v3",
+    logement: "Résidence Palmier, Bonapriso",
+    date: "Lundi 11 Mars",
+    creneau: "16:00",
     statut: "Effectuée",
+    mention: "Déposer dossier",
+    photo: require("../../../assets/images/logements/logement-3.jpg"),
     couleurPhoto: "#E8DCC8",
-  }, // Visite passée
+  }, // Visite passée : l'étudiant peut déposer son dossier
 ]; // Fin des visites

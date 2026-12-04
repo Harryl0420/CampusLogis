@@ -2,7 +2,7 @@
 import type { Bailleur, Equipement, Logement, TypeLogement } from "./types"; // Types de la fonctionnalité
 
 export const typesLogement: readonly TypeLogement[] = ["Studio", "Chambre", "Colocation"]; // Ordre du filtre « Type »
-export const favorisInitiaux: readonly string[] = ["l1"]; // Logements aimés au départ, comme dans la maquette
+export const favorisInitiaux: readonly string[] = ["l1", "l2", "l4"]; // Logements aimés au départ : les trois de la maquette des Favoris
 
 const photo1 = require("../../../assets/images/logements/logement-1.jpg"); // Studio moderne
 const photo2 = require("../../../assets/images/logements/logement-2.jpg"); // Chambre « Coup de cœur »
@@ -47,9 +47,10 @@ export const logements: readonly Logement[] = [
     etiquette: "Charges incluses",
     distanceMetres: 350,
     campus: "Campus B ESSEC",
-    reperage: "du Campus B ESSEC",
+    description: "À 350 m du Campus B ESSEC",
     minutesAPied: 5,
     note: 4.9,
+    verifie: true,
     badge: { libelle: "Vérifié campus", icone: "shield-checkmark" },
     photos: [photo1, photo4],
     couleurPhoto: "#F4C7D6",
@@ -68,9 +69,10 @@ export const logements: readonly Logement[] = [
     etiquette: "Meublée",
     distanceMetres: 1200,
     campus: "Université de Douala",
-    reperage: "de l'Université de Douala",
+    description: "À 1,2 km de l'Université de Douala",
     minutesAPied: 15,
     note: 4.7,
+    verifie: false,
     badge: { libelle: "Coup de cœur", icone: "flash-outline" },
     photos: [photo2, photo1],
     couleurPhoto: "#D6E4F4",
@@ -89,9 +91,10 @@ export const logements: readonly Logement[] = [
     etiquette: "Wifi haut débit",
     distanceMetres: 200,
     campus: "IUT de Douala",
-    reperage: "de Tradex Yassa",
+    description: "À 200 m de Tradex Yassa",
     minutesAPied: 3,
     note: 4.8,
+    verifie: false,
     badge: { libelle: "Colocation (2/3)", icone: "people-outline" },
     photos: [photo3, photo2],
     couleurPhoto: "#E8DCC8",
@@ -110,9 +113,10 @@ export const logements: readonly Logement[] = [
     etiquette: "Charges incluses",
     distanceMetres: 350,
     campus: "Campus B ESSEC I",
-    reperage: "du Campus B ESSEC I",
+    description: "À 350 m du Campus B ESSEC I",
     minutesAPied: 5,
     note: 4.9,
+    verifie: true,
     badge: { libelle: "Logement vérifié", icone: "shield-checkmark" },
     photos: [photo4, photo1],
     couleurPhoto: "#C8E8D0",
