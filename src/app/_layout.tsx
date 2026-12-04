@@ -38,7 +38,8 @@ export default function RacineLayout() {
         }} /* Pas d'en-tête : chaque écran a son titre */
       >
         <Stack.Screen name="(auth)" /* Groupe Bienvenue, Connexion, Inscription : sa propre pile */ />
-        <Stack.Screen name="(onglets)" /* Groupe des onglets */ />
+        <Stack.Screen name="(onglets)" /* Groupe des onglets de l'étudiant */ />
+        <Stack.Screen name="bailleur" /* Espace bailleur, avec sa propre barre d'onglets */ />
         <Stack.Screen name="demande/[id]" /* Formulaire de demande de visite, par-dessus les onglets */ />
         <Stack.Screen name="paiement/[id]" /* Paiement, par-dessus les onglets */ />
       </Stack>

@@ -29,7 +29,10 @@ export function EcranInscription() {
     defaultValues: valeursDeDepart, // Valeurs du formulaire vide
     mode: "onTouched", // Un champ est validé quand on le quitte, puis à chaque frappe
   }); // Fin de useForm
-  const creerCompte = () => void handleSubmit(() => router.replace("/accueil"))(); // Données valides : les onglets remplacent l'inscription (l'envoi au serveur arrive à la séance 5)
+  const creerCompte = () =>
+    void handleSubmit((valeurs) =>
+      router.replace(valeurs.role === "bailleur" ? "/bailleur/tableau-de-bord" : "/accueil"),
+    )(); // Données valides : l'espace du rôle choisi remplace l'inscription (l'envoi au serveur arrive à la séance 5)
   const retour = () => (router.canGoBack() ? router.back() : router.replace("/")); // Écran précédent, ou Bienvenue
   return (
     // L'en-tête reste fixe, le formulaire défile et remonte avec le clavier

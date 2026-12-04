@@ -1,19 +1,15 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
 import { Alert, FlatList, StyleSheet, View } from "react-native"; // Fenêtre système, liste défilante, conteneur et outils
-import { Badge } from "@/composants/Badge"; // Badge posé sur la photo
-import { Carte } from "@/composants/Carte"; // Composant Carte
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Lien } from "@/composants/Lien"; // Liens « Détails » et « Carte »
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
-import { formaterDistance } from "@/utils/formaterDistance"; // 350 devient « 350 m »
 import { ouvrirCarte } from "@/utils/ouvrirCarte"; // Carte dans l'application du téléphone
-import { formaterPrix } from "@/utils/formaterPrix"; // 45000 devient « 45 000 FCFA »
+import { CarteLogement } from "../composants/CarteLogement"; // Carte d'un logement, commune avec les Favoris
 import { BarreRecherche } from "../composants/BarreRecherche"; // Barre de recherche de la maquette
 import { Filtres } from "../composants/Filtres"; // Rangée de filtres
-import { Note } from "../composants/Note"; // « ★ 4.9 »
 import { useLogements } from "../hooks/useLogements"; // Recherche, filtres et liste calculée
 import { useRouter } from "expo-router"; // Hook de navigation d'Expo Router
 
@@ -116,58 +112,22 @@ export function EcranAccueil() {
         contentContainerStyle={styles.liste} // Marges de la liste
         showsVerticalScrollIndicator={false} // Pas de barre de défilement visible
         keyboardShouldPersistTaps="handled" // Un toucher fonctionne même clavier ouvert
-        renderItem={({ item }) => {
+        renderItem={({ item }) => (
           // Une carte par logement
-          return (
-            <Carte
-              titre={item.nom} // Calque Titre : type et quartier
-              onPress={() => router.push({ pathname: "/accueil/[id]", params: { id: item.id } })} // Ouvre l'écran 5. Détail dans la pile de l'onglet
-              info={formaterPrix(item.prix)} // Calque Info : prix par mois
-              detailInfo="/ mois" // Petit texte après le prix
-              photos={item.photos} // Carrousel de photos
-              couleurPhoto={item.couleurPhoto} // Couleur pendant le chargement
-              hauteurPhoto={160} // Grande photo de la maquette
-              surPhoto={
-                // Seul un logement en colocation garde son badge sur la photo ; le cœur est sur le Détail
-                item.type === "Colocation" && item.badge ? (
-                  <Badge ton="neutre" libelle={item.badge.libelle} icone={item.badge.icone} />
-                ) : undefined
-              }
-              aCoteDuTitre={
-                // Coche de vérification, puis la note « ★ 4.9 »
-                <View style={styles.noteVerifiee}>
-                  {item.verifie ? (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={18}
-                      color={palette.primaire}
-                      accessibilityLabel="Logement vérifié par l'équipe campus"
-                    />
-                  ) : null}
-                  <Note valeur={item.note} />
-                </View>
-              }
-              complement={
-                // Calque ajouté : distance au repère
-                <View style={styles.distance}>
-                  <Ionicons name="walk-outline" size={16} color={palette.texteSecondaire} />
-                  <Texte
-                    variante="legende"
-                    couleur="texteSecondaire"
-                  >{`À ${formaterDistance(item.distanceMetres)} ${item.reperage}`}</Texte>
-                </View>
-              }
-              aCoteDeInfo={
-                // Mention à droite du prix, dans une pastille
-                <View style={[styles.etiquette, { borderColor: palette.bordure }]}>
-                  <Texte variante="legende" couleur="texteSecondaire">
-                    {item.etiquette}
-                  </Texte>
-                </View>
-              }
-            />
-          );
-        }}
+          <CarteLogement
+            logement={item}
+            hauteurPhoto={160} // Grande photo de la maquette
+            onPress={() => router.push({ pathname: "/accueil/[id]", params: { id: item.id } })} // Ouvre l'écran 5. Détail dans la pile de l'onglet
+            aDroiteDuPrix={
+              // Mention à droite du prix, dans une pastille
+              <View style={[styles.etiquette, { borderColor: palette.bordure }]}>
+                <Texte variante="legende" couleur="texteSecondaire">
+                  {item.etiquette}
+                </Texte>
+              </View>
+            }
+          />
+        )}
       />
     </Ecran>
   ); // Fin du rendu
@@ -205,8 +165,6 @@ const styles = StyleSheet.create({
   section: { flexDirection: "row", alignItems: "flex-start", gap: espacements.s }, // Titre à gauche, lien à droite
   extensible: { flex: 1 }, // Prend la place restante
   gras: { fontFamily: polices["700"] }, // Texte en gras
-  noteVerifiee: { flexDirection: "row", alignItems: "center", gap: espacements.xs }, // Coche puis note
-  distance: { flexDirection: "row", alignItems: "center", gap: espacements.xs }, // Icône puis texte
   etiquette: {
     paddingHorizontal: espacements.s,
     paddingVertical: espacements.xs,
