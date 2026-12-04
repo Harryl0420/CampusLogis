@@ -2,7 +2,7 @@
 import type { Bailleur, Equipement, Logement, TypeLogement } from "./types"; // Types de la fonctionnalité
 
 export const typesLogement: readonly TypeLogement[] = ["Studio", "Chambre", "Colocation"]; // Ordre du filtre « Type »
-export const favorisInitiaux: readonly string[] = ["l1"]; // Logements aimés au départ, comme dans la maquette
+export const favorisInitiaux: readonly string[] = ["l1", "l2", "l4"]; // Logements aimés au départ : les trois de la maquette des Favoris
 
 const photo1 = require("../../../assets/images/logements/logement-1.jpg"); // Studio moderne
 const photo2 = require("../../../assets/images/logements/logement-2.jpg"); // Chambre « Coup de cœur »

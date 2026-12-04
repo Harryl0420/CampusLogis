@@ -35,7 +35,7 @@ export default function OngletsLayout() {
           title: "Accueil",
           tabBarIcon: ({ focused }) => (
             <Ionicons
-              name={focused ? "home" : "home-outline"}
+              name={focused ? "compass" : "compass-outline"}
               size={24}
               color={focused ? palette.primaire : palette.texteSecondaire}
             />
