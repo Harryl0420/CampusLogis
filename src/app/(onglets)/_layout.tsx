@@ -70,7 +70,7 @@ export default function OngletsLayout() {
       />
 
       <Tabs.Screen
-        name="profil" // Fichier profil.tsx
+        name="profil" // Dossier profil/ et sa pile
         options={{
           title: "Profil",
           tabBarIcon: ({ focused }) => (

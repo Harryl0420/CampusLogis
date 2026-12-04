@@ -18,7 +18,7 @@ import { useFavoris } from "../hooks/useFavoris"; // Logements aimés, fournis p
 export function EcranFavoris() {
   const { palette } = useTheme(); // Palette claire ou sombre
   const router = useRouter(); // Objet de navigation
-  const { favoris, retirer } = useFavoris(); // Liste et action du cœur
+  const { favoris, basculer } = useFavoris(); // Liste partagée et action du cœur
   return (
     // Seul le bord haut est protégé : en bas, la barre d'onglets gère la zone de sécurité
     <Ecran bords={["top"]}>
@@ -67,7 +67,7 @@ export function EcranFavoris() {
                   icone="heart" // Cœur plein : le logement est aimé
                   couleur="primaire" // Rose
                   accessibilityLabel="Retirer des favoris" // Action annoncée
-                  onPress={() => retirer(item.id)} // Retire le logement de la liste
+                  onPress={() => basculer(item.id)} // Retire le logement de la liste
                 />
               </View>
             }

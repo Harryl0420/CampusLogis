@@ -1,10 +1,15 @@
-import { useState } from "react"; // État local
+import { creerReglage } from "@/utils/reglage"; // Valeur partagée entre plusieurs écrans
 import { listerFavoris, listerLogements } from "../depot"; // Accès aux données
 
-// Hook de l'onglet Favoris : les logements aimés, et la fonction qui en retire un
+const favorisPartages = creerReglage<readonly string[]>(listerFavoris()); // Identifiants aimés, partagés par le Détail et l'onglet Favoris
+
+// Hook des favoris : la liste des logements aimés, et le cœur qui ajoute ou retire un logement
 export function useFavoris() {
-  const [identifiants, setIdentifiants] = useState<readonly string[]>(listerFavoris); // Identifiants aimés, fournis par le dépôt
+  const identifiants = favorisPartages.useValeur(); // Se redessine dès qu'un cœur est touché, sur n'importe quel écran
   const favoris = listerLogements().filter((logement) => identifiants.includes(logement.id)); // Seulement les logements aimés
-  const retirer = (id: string) => setIdentifiants((liste) => liste.filter((x) => x !== id)); // Le cœur retire le logement de la liste
-  return { favoris, retirer }; // Ce dont l'écran a besoin
+  const estFavori = (id: string) => identifiants.includes(id); // Vrai si le logement est aimé
+  const basculer = (id: string) =>
+    // Ajoute ou retire un logement des favoris
+    favorisPartages.changer(estFavori(id) ? identifiants.filter((x) => x !== id) : [...identifiants, id]);
+  return { favoris, estFavori, basculer }; // Ce dont les écrans ont besoin
 }

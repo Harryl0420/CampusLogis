@@ -12,6 +12,7 @@ export type Visite = {
   date: string; // « Vendredi 15 Mars », déjà mise en forme
   creneau: string; // « 14:00 - 15:30 »
   statut: StatutVisite; // Où en est la visite
+  telephoneBailleur: string; // Numéro appelé par « Contacter le bailleur »
   mention: string; // Texte à droite du statut : « Réponse sous 24h », « Demain », « Déposer dossier »
   photo: ImageSourcePropType; // Photo du logement
   couleurPhoto: string; // Couleur affichée pendant le chargement de la photo

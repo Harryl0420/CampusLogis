@@ -39,6 +39,7 @@ export type Logement = {
   reperage: string; // Fin de la phrase de distance : « du Campus B ESSEC », « de Tradex Yassa »
   minutesAPied: number; // Temps de marche jusqu'au campus
   note: number; // Note sur 5
+  verifie: boolean; // Logement visité et validé par l'équipe campus : coche à côté de la note
   badge: BadgeLogement | null; // Badge sur la photo, ou aucun
   photos: readonly ImageSourcePropType[]; // Photos du carrousel
   couleurPhoto: string; // Couleur affichée pendant le chargement des photos

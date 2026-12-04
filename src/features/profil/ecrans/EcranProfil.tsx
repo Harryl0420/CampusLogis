@@ -9,15 +9,20 @@ import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Mode et couleurs actifs
 import { avecOpacite } from "@/utils/couleurs"; // Rouge transparent du bouton Déconnexion
+import { AlerteNouveautes } from "../composants/AlerteNouveautes"; // Carte « Alerte Nouveautés Campus »
 import { LigneParametre } from "../composants/LigneParametre"; // Ligne de la carte « Paramètres du compte »
 import { Statistique } from "../composants/Statistique"; // Colonne de la carte des chiffres
-import { lireUtilisateur } from "../depot"; // Accès aux données
+import { langues, themes } from "../constantes"; // Libellés des langues et des thèmes
+import { reglageLangue, reglageUtilisateur } from "../reglages"; // Réglages partagés avec les sous-écrans
 
 // Écran 8. Profil : avatar, nom, badge, chiffres, paramètres, garantie, puis déconnexion
 export function EcranProfil() {
-  const { mode, palette } = useTheme(); // Mode actif (clair ou sombre) et palette
+  const { choix, mode, palette } = useTheme(); // Choix de thème, mode actif (clair ou sombre) et palette
   const router = useRouter(); // Objet de navigation
-  const utilisateur = lireUtilisateur(); // Utilisateur fourni par le dépôt
+  const utilisateur = reglageUtilisateur.useValeur(); // Utilisateur partagé : il change après « Informations du compte »
+  const codeLangue = reglageLangue.useValeur(); // Langue choisie : « fr » ou « en » (hook appelé une seule fois, jamais dans une boucle)
+  const langue = langues.find((l) => l.valeur === codeLangue); // Libellé de la langue choisie
+  const theme = themes.find((t) => t.valeur === choix); // Thème choisi
   const sombre = mode === "sombre"; // Vrai en mode sombre
   return (
     // Seul le bord haut est protégé : la barre d'onglets gère le bas
@@ -28,17 +33,12 @@ export function EcranProfil() {
             <Texte variante="titre" style={styles.initiales}>
               {utilisateur.initiales}
             </Texte>
-            {utilisateur.verifie ? (
-              <View style={[styles.coche, { backgroundColor: palette.primaire, borderColor: palette.fond }]}>
-                <Ionicons name="checkmark" size={14} color={palette.surPrimaire} />
-              </View>
-            ) : null}
           </View>
           <Texte variante="sousTitre">{utilisateur.nom}</Texte>
           <View style={[styles.badge, { backgroundColor: palette.teinte, borderColor: palette.primaire }]}>
             <Ionicons name="school-outline" size={14} color={palette.primaire} />
             <Texte variante="legende" couleur="primaire" style={styles.gras}>
-              {`${utilisateur.statut}${utilisateur.verifie ? " • Profil vérifié" : ""}`}
+              {utilisateur.statut /* Seul un bailleur peut avoir un profil vérifié */}
             </Texte>
           </View>
         </View>
@@ -63,28 +63,48 @@ export function EcranProfil() {
           <Texte variante="legende" couleur="texteSecondaire" style={styles.surTitre}>
             PARAMÈTRES DU COMPTE
           </Texte>
-          <Lien libelle="Modifier" variante="legende" /* Modification du profil, codée plus tard */ />
+          <Lien libelle="Modifier" variante="legende" onPress={() => router.push("/profil/informations")} />
         </View>
         <View
           style={[styles.carte, styles.parametres, { backgroundColor: palette.surface, borderColor: palette.bordure }]}
         >
-          <LigneParametre icone="person-outline" libelle="Informations du compte" />
-          <LigneParametre icone="globe-outline" libelle="Langue" valeur="Français" /* Séance 8 */ />
+          <LigneParametre
+            icone="person-outline"
+            libelle="Informations du compte"
+            onPress={() => router.push("/profil/informations")} // Formulaire du compte
+          />
+          <LigneParametre
+            icone="globe-outline"
+            libelle="Langue"
+            valeur={langue ? langue.libelle : "Français"} // Langue choisie
+            onPress={() => router.push("/profil/langue")} // Choix de la langue
+          />
           <LigneParametre
             icone={sombre ? "moon-outline" : "sunny-outline"} // L'icône suit le mode
             libelle="Thème (Clair/Sombre)"
             valeur={
-              // Pastille du mode actif : le thème suit le réglage du téléphone (useTheme)
+              // Pastille du choix actuel : Automatique, Clair ou Sombre
               <View style={[styles.pastille, { borderColor: sombre ? palette.primaire : palette.bordure }]}>
                 <Texte variante="legende" couleur={sombre ? "primaire" : "texteSecondaire"}>
-                  {sombre ? "Sombre" : "Clair"}
+                  {theme ? theme.libelle : "Automatique"}
                 </Texte>
                 <Ionicons name={sombre ? "moon" : "sunny"} size={14} color={palette.primaire} />
               </View>
             }
+            onPress={() => router.push("/profil/theme")} // Choix du thème
           />
-          <LigneParametre icone="notifications-outline" libelle="Mes notifications & alertes" alerte />
-          <LigneParametre icone="headset-outline" libelle="Aide & Assistance" separateur={false} />
+          <LigneParametre
+            icone="notifications-outline"
+            libelle="Mes notifications & alertes"
+            alerte
+            onPress={() => router.push("/profil/notifications")} // Interrupteurs des notifications
+          />
+          <LigneParametre
+            icone="headset-outline"
+            libelle="Aide & Assistance"
+            separateur={false}
+            onPress={() => router.push("/profil/aide")} // Contact et questions fréquentes
+          />
         </View>
 
         <View
@@ -102,6 +122,8 @@ export function EcranProfil() {
             </Texte>
           </View>
         </View>
+
+        <AlerteNouveautes />
 
         <Pressable
           accessibilityRole="button" // Annoncé comme un bouton
@@ -137,18 +159,6 @@ const styles = StyleSheet.create({
     justifyContent: "center", // Initiales centrées
   }, // Fin de l'avatar
   initiales: { color: couleursFixes.texteSurPhoto }, // Initiales en blanc
-  coche: {
-    // Petite coche rose en bas à droite de l'avatar
-    position: "absolute", // Par-dessus l'avatar
-    right: -espacements.xs, // Déborde un peu à droite
-    bottom: -espacements.xs, // Déborde un peu en bas
-    width: espacements.l, // 24 dp
-    height: espacements.l, // 24 dp
-    borderRadius: rayons.pilule, // Cercle
-    borderWidth: 2, // Anneau couleur du fond
-    alignItems: "center", // Icône centrée
-    justifyContent: "center", // Icône centrée
-  }, // Fin de la coche
   badge: {
     // Pilule « Étudiante à Douala • Profil vérifié »
     flexDirection: "row", // Icône puis texte

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
-import { Image, Pressable, StyleSheet, View } from "react-native"; // Image, zone touchable, conteneur et outils
+import { Alert, Image, Linking, Pressable, StyleSheet, View } from "react-native"; // Fenêtre système, image, liens externes, zone touchable, conteneur
 import { Badge } from "@/composants/Badge"; // Statut de la visite
 import { Bouton } from "@/composants/Bouton"; // « Contacter le bailleur »
 import { Lien } from "@/composants/Lien"; // « Déposer dossier → »
@@ -7,6 +7,7 @@ import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
+import { ouvrirCarte } from "@/utils/ouvrirCarte"; // Itinéraire dans l'application de cartes
 import type { Visite } from "../types"; // Type de la fonctionnalité
 
 // Carte d'une visite de l'écran 10 : photo, logement, date, statut, et actions si la visite est confirmée
@@ -46,7 +47,16 @@ export function CarteVisite({ visite }: { visite: Visite }) {
               ton={effectuee ? "neutre" : "teinte"} // Gris pour une visite passée
             />
             {effectuee ? (
-              <Lien libelle={`${visite.mention} →`} variante="legende" /* Dépôt du dossier, codé plus tard */ />
+              <Lien
+                libelle={`${visite.mention} →`}
+                variante="legende"
+                onPress={() =>
+                  Alert.alert(
+                    "Déposer mon dossier",
+                    "Préparez votre pièce d'identité, votre carte d'étudiant et le contact d'un garant : le dépôt en ligne arrive avec le backend (séance 5).",
+                  )
+                } // Explication en attendant le backend
+              />
             ) : (
               <Texte
                 variante="legende"
@@ -67,16 +77,15 @@ export function CarteVisite({ visite }: { visite: Visite }) {
               libelle="Contacter le bailleur"
               type="secondaire"
               icone="chatbubble-outline"
-              positionIcone="debut" /* Messagerie, codée plus tard */
+              positionIcone="debut"
+              onPress={() => void Linking.openURL(`tel:${visite.telephoneBailleur}`)} // Appelle le bailleur
             />
           </View>
           <Pressable
             accessibilityRole="button" // Annoncé comme un bouton
             accessibilityLabel="Itinéraire vers le logement" // Action annoncée
-            style={[
-              styles.carre,
-              { borderColor: palette.bordure, backgroundColor: palette.fond },
-            ]} /* Carte, séance 7 */
+            style={[styles.carre, { borderColor: palette.bordure, backgroundColor: palette.fond }]}
+            onPress={() => ouvrirCarte(`${visite.logement}, Douala`)} // Ouvre l'itinéraire
           >
             <Ionicons name="navigate-outline" size={20} color={palette.texte} />
           </Pressable>

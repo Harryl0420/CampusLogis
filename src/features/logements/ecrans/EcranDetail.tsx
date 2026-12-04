@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
 import { useLocalSearchParams, useRouter } from "expo-router"; // Paramètres de l'adresse et navigation
-import { useState } from "react"; // État local
 import { ScrollView, Share, StyleSheet, View } from "react-native"; // Défilement, partage, conteneur et outils
 import { Badge } from "@/composants/Badge"; // Pastilles d'équipements et badge « Logement vérifié »
 import { Bouton } from "@/composants/Bouton"; // Bouton « Réserver une visite »
@@ -12,10 +11,12 @@ import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
 import { formaterDistance } from "@/utils/formaterDistance"; // 350 devient « 350 m »
+import { ouvrirCarte } from "@/utils/ouvrirCarte"; // Itinéraire dans l'application de cartes
 import { formaterPrix } from "@/utils/formaterPrix"; // 45000 devient « 45 000 FCFA »
 import { BoutonRond } from "../composants/BoutonRond"; // Retour, partager, cœur
 import { CarteBailleur } from "../composants/CarteBailleur"; // Carte du bailleur
 import { Note } from "../composants/Note"; // « ★ 4.9 »
+import { useFavoris } from "../hooks/useFavoris"; // Favoris partagés avec l'onglet Favoris
 import { useLogement } from "../hooks/useLogement"; // Le logement de l'adresse, fourni par le dépôt
 
 // Écran 5. Détail : photos, titre, distance, prix, équipements, bailleur, campus, puis barre de réservation fixe
@@ -23,7 +24,7 @@ export function EcranDetail() {
   const { palette } = useTheme(); // Palette claire ou sombre
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>(); // Paramètre de l'adresse : « l1 » dans /accueil/l1
-  const [favori, setFavori] = useState(false); // Cœur du Détail (partagé avec l'Accueil au chapitre 5)
+  const { estFavori, basculer } = useFavoris(); // Favoris partagés : le cœur met aussi à jour l'onglet Favoris
   const logement = useLogement(id); // Logement correspondant, ou undefined
   const retour = () => (router.canGoBack() ? router.back() : router.replace("/accueil")); // Écran précédent, ou Accueil
 
@@ -41,6 +42,8 @@ export function EcranDetail() {
       </Ecran>
     );
   }
+
+  const favori = estFavori(logement.id); // Vrai si le logement est dans les favoris
 
   const partager = () => {
     // Ouvre le menu de partage du téléphone (WhatsApp, SMS...)
@@ -64,7 +67,7 @@ export function EcranDetail() {
                   icone={favori ? "heart" : "heart-outline"} // Cœur plein si aimé
                   couleur={favori ? "primaire" : "texte"} // Rose si aimé
                   accessibilityLabel={favori ? "Retirer des favoris" : "Ajouter aux favoris"} // Action annoncée
-                  onPress={() => setFavori((actuel) => !actuel)} // Ajoute ou retire le favori
+                  onPress={() => basculer(logement.id)} // Ajoute ou retire le favori, sur tous les écrans
                 />
               </View>
             </View>
@@ -138,7 +141,11 @@ export function EcranDetail() {
             >{`Entrée principale à ${formaterDistance(logement.distanceMetres)}`}</Texte>
           </View>
           <View style={[styles.itineraire, { backgroundColor: palette.fond }]}>
-            <Lien libelle="Itinéraire" variante="legende" /* Carte géographique, séance 7 */ />
+            <Lien
+              libelle="Itinéraire"
+              variante="legende"
+              onPress={() => ouvrirCarte(`${logement.campus}, ${logement.ville}`)} // Ouvre l'application de cartes
+            />
           </View>
         </View>
       </ScrollView>

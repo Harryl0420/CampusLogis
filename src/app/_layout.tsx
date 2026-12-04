@@ -13,7 +13,7 @@ SplashScreen.preventAutoHideAsync(); // Garde l'écran de démarrage affiché ta
 // Layout racine : il enveloppe tous les écrans de l'application
 export default function RacineLayout() {
   // Expo Router utilise l'export par défaut de ce fichier
-  const { palette } = useTheme(); // Palette claire ou sombre
+  const { mode, palette } = useTheme(); // Mode actif et palette
   const [policesChargees, erreurPolices] = useFonts({ Roboto_400Regular, Roboto_600SemiBold, Roboto_700Bold }); // Charge les trois graisses
 
   useEffect(() => {
@@ -26,7 +26,11 @@ export default function RacineLayout() {
   return (
     // Layout racine : la pile principale, qui contient les deux groupes
     <>
-      <StatusBar style="auto" /* Icônes foncées en mode clair, claires en mode sombre */ />
+      <StatusBar
+        style={
+          mode === "sombre" ? "light" : "dark"
+        } /* Icônes claires en mode sombre, foncées en mode clair : suit aussi le choix du Profil */
+      />
       <Stack
         screenOptions={{
           headerShown: false,
