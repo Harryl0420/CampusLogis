@@ -5,12 +5,12 @@ import { polices } from "@/theme/polices"; // Fichier de police de la Légende
 import { tailleTactileMin, typographie } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
 
-// Layout de l'espace bailleur : sa propre barre de trois onglets (Accueil, Visites, Profil), comme la maquette 11
+// Layout de l'espace bailleur : sa propre barre de quatre onglets (Accueil, Mes biens, Visites, Profil)
 export default function BailleurLayout() {
   // Expo Router utilise l'export par défaut de ce fichier
   const { palette } = useTheme(); // Palette claire ou sombre
   const marges = useSafeAreaInsets(); // Zones de sécurité : marges.bottom est la hauteur de la barre de gestes
-  const icone = (pleine: "compass" | "calendar" | "person") =>
+  const icone = (pleine: "compass" | "business" | "calendar" | "person") =>
     // Icône pleine si l'onglet est actif, contour sinon
     function IconeOnglet({ focused }: { focused: boolean }) {
       return (
@@ -42,6 +42,10 @@ export default function BailleurLayout() {
       <Tabs.Screen
         name="tableau-de-bord"
         options={{ title: "Accueil", tabBarIcon: icone("compass") }} /* Tableau de bord */
+      />
+      <Tabs.Screen
+        name="biens"
+        options={{ title: "Mes biens", tabBarIcon: icone("business") }} /* Liste, ajout et gestion des logements */
       />
       <Tabs.Screen name="visites" options={{ title: "Visites", tabBarIcon: icone("calendar") }} /* Demandes reçues */ />
       <Tabs.Screen name="profil" options={{ title: "Profil", tabBarIcon: icone("person") }} /* Profil vérifié */ />

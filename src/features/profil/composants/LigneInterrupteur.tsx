@@ -30,13 +30,15 @@ export function LigneInterrupteur({ icone, libelle, detail, active, surChangemen
           {detail}
         </Texte>
       </View>
-      <Switch
-        accessibilityLabel={libelle} // Le lecteur d'écran annonce le réglage
-        value={active} // Position de l'interrupteur
-        onValueChange={surChangement} // Prévient l'écran
-        trackColor={{ false: palette.bordure, true: palette.primaire }} // Rail gris ou rose
-        thumbColor={palette.fond} // Bouton rond couleur du fond
-      />
+      <View style={styles.interrupteur} /* Centre l'interrupteur dans la hauteur de la ligne */>
+        <Switch
+          accessibilityLabel={libelle} // Le lecteur d'écran annonce le réglage
+          value={active} // Position de l'interrupteur
+          onValueChange={surChangement} // Prévient l'écran
+          trackColor={{ false: palette.bordure, true: palette.primaire }} // Rail gris ou rose
+          thumbColor={palette.fond} // Bouton rond couleur du fond
+        />
+      </View>
     </View>
   ); // Fin du rendu
 }
@@ -59,4 +61,5 @@ const styles = StyleSheet.create({
     justifyContent: "center", // Icône centrée
   }, // Fin du cercle
   textes: { flex: 1 }, // Les textes prennent la place restante
+  interrupteur: { alignSelf: "stretch", justifyContent: "center" }, // Toute la hauteur de la ligne, interrupteur au milieu
 }); // Fin des styles

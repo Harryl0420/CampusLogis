@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet } from "react-native"; // Zone touchable et outils
-import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
+import { Texte } from "./Texte"; // Texte au style de la maquette
 
 type Props = {
   // Props d'une colonne de la carte des chiffres

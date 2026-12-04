@@ -6,13 +6,16 @@ import { Lien } from "@/composants/Lien"; // « Déposer dossier → »
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
+import { useCompteBailleur } from "@/hooks/useCompteBailleur"; // Numéros d'appel et WhatsApp choisis par le bailleur
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
+import { nettoyerTelephone } from "@/utils/validation"; // « 6 90 11 22 33 » devient « 690112233 »
 import { ouvrirCarte } from "@/utils/ouvrirCarte"; // Itinéraire dans l'application de cartes
 import type { Visite } from "../types"; // Type de la fonctionnalité
 
 // Carte d'une visite de l'écran 10 : photo, logement, date, statut, et actions si la visite est confirmée
 export function CarteVisite({ visite }: { visite: Visite }) {
   const { palette } = useTheme(); // Palette claire ou sombre
+  const bailleur = useCompteBailleur(); // Le numéro d'inscription du bailleur, et son numéro WhatsApp
   const confirmee = visite.statut === "Confirmée"; // Les actions n'existent que pour une visite confirmée
   const effectuee = visite.statut === "Effectuée"; // Visite passée
   return (
@@ -71,14 +74,29 @@ export function CarteVisite({ visite }: { visite: Visite }) {
       </View>
 
       {confirmee ? (
-        <View style={styles.actions} /* Contacter le bailleur, puis l'itinéraire */>
+        <View style={styles.actions} /* Appel, WhatsApp, puis l'itinéraire */>
           <View style={styles.extensible}>
             <Bouton
-              libelle="Contacter le bailleur"
+              libelle="Contacter"
               type="secondaire"
-              icone="chatbubble-outline"
+              icone="call-outline"
               positionIcone="debut"
-              onPress={() => void Linking.openURL(`tel:${visite.telephoneBailleur}`)} // Appelle le bailleur
+              accessibilityLabel="Contacter le bailleur par appel"
+              onPress={() => void Linking.openURL(`tel:+237${nettoyerTelephone(bailleur.telephone)}`)} // Appel direct au numéro d'inscription du bailleur
+            />
+          </View>
+          <View style={styles.extensible}>
+            <Bouton
+              libelle="WhatsApp"
+              type="secondaire"
+              icone="logo-whatsapp"
+              positionIcone="debut"
+              accessibilityLabel="Écrire au bailleur sur WhatsApp"
+              onPress={() =>
+                void Linking.openURL(
+                  `https://wa.me/237${nettoyerTelephone(bailleur.whatsapp)}?text=${encodeURIComponent(`Bonjour, je vous écris pour ma visite de « ${visite.logement} ».`)}`,
+                )
+              } // Ouvre la conversation WhatsApp avec le bailleur, avec un premier message
             />
           </View>
           <Pressable

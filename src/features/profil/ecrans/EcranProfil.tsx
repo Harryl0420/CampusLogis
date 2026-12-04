@@ -2,7 +2,10 @@ import { Ionicons } from "@expo/vector-icons"; // Jeu d'icônes Ionicons, inclus
 import { useRouter } from "expo-router"; // Hook de navigation d'Expo Router
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"; // Zone touchable, défilement, conteneur et outils
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
+import { LigneParametre } from "@/composants/LigneParametre"; // Ligne de la carte « Paramètres du compte », partagée avec le bailleur
 import { Lien } from "@/composants/Lien"; // Lien « Modifier »
+import { SelecteurTheme } from "@/composants/SelecteurTheme"; // Auto, Clair, Sombre directement sur la ligne
+import { Statistique } from "@/composants/Statistique"; // Colonne de la carte des chiffres, partagée avec le bailleur
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { couleursFixes } from "@/theme/couleursFixes"; // Couleur de l'avatar factice
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
@@ -10,19 +13,16 @@ import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Mode et couleurs actifs
 import { avecOpacite } from "@/utils/couleurs"; // Rouge transparent du bouton Déconnexion
 import { AlerteNouveautes } from "../composants/AlerteNouveautes"; // Carte « Alerte Nouveautés Campus »
-import { LigneParametre } from "../composants/LigneParametre"; // Ligne de la carte « Paramètres du compte »
-import { Statistique } from "../composants/Statistique"; // Colonne de la carte des chiffres
-import { langues, themes } from "../constantes"; // Libellés des langues et des thèmes
+import { langues } from "../constantes"; // Libellés des langues
 import { reglageLangue, reglageUtilisateur } from "../reglages"; // Réglages partagés avec les sous-écrans
 
 // Écran 8. Profil : avatar, nom, badge, chiffres, paramètres, garantie, puis déconnexion
 export function EcranProfil() {
-  const { choix, mode, palette } = useTheme(); // Choix de thème, mode actif (clair ou sombre) et palette
+  const { mode, palette } = useTheme(); // Mode actif (clair ou sombre) et palette
   const router = useRouter(); // Objet de navigation
   const utilisateur = reglageUtilisateur.useValeur(); // Utilisateur partagé : il change après « Informations du compte »
   const codeLangue = reglageLangue.useValeur(); // Langue choisie : « fr » ou « en » (hook appelé une seule fois, jamais dans une boucle)
   const langue = langues.find((l) => l.valeur === codeLangue); // Libellé de la langue choisie
-  const theme = themes.find((t) => t.valeur === choix); // Thème choisi
   const sombre = mode === "sombre"; // Vrai en mode sombre
   return (
     // Seul le bord haut est protégé : la barre d'onglets gère le bas
@@ -81,17 +81,9 @@ export function EcranProfil() {
           />
           <LigneParametre
             icone={sombre ? "moon-outline" : "sunny-outline"} // L'icône suit le mode
-            libelle="Thème (Clair/Sombre)"
-            valeur={
-              // Pastille du choix actuel : Automatique, Clair ou Sombre
-              <View style={[styles.pastille, { borderColor: sombre ? palette.primaire : palette.bordure }]}>
-                <Texte variante="legende" couleur={sombre ? "primaire" : "texteSecondaire"}>
-                  {theme ? theme.libelle : "Automatique"}
-                </Texte>
-                <Ionicons name={sombre ? "moon" : "sunny"} size={14} color={palette.primaire} />
-              </View>
-            }
-            onPress={() => router.push("/profil/theme")} // Choix du thème
+            libelle="Thème"
+            valeur={<SelecteurTheme />} // Les trois choix, sans écran à part
+            chevron={false} // Rien à ouvrir : on choisit sur la ligne
           />
           <LigneParametre
             icone="notifications-outline"
@@ -174,16 +166,6 @@ const styles = StyleSheet.create({
   section: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, // Titre et lien
   surTitre: { fontFamily: polices["600"], letterSpacing: 0.5 }, // « PARAMÈTRES DU COMPTE »
   parametres: { paddingHorizontal: espacements.m - 1 }, // Marge m moins le contour
-  pastille: {
-    // Pastille « Clair » ou « Sombre »
-    flexDirection: "row", // Texte puis icône
-    alignItems: "center", // Centrés verticalement
-    gap: espacements.xs, // Écart xs
-    paddingHorizontal: espacements.s, // 8 dp
-    paddingVertical: espacements.xs / 2, // 2 dp
-    borderRadius: rayons.pilule, // Pilule
-    borderWidth: 1, // Contour
-  }, // Fin de la pastille
   garantie: {
     // Carte « Garantie Logement Étudiant »
     flexDirection: "row", // Icône puis textes

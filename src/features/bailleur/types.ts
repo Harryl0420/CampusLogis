@@ -1,17 +1,20 @@
 // Les types de données de la fonctionnalité « bailleur »
 import type { ImageSourcePropType } from "react-native"; // Type d'une image
+import type { EquipementsAnnonce, TypeAnnonce } from "@/hooks/useAnnonces"; // Types partagés avec l'espace étudiant
 
-export type StatutLogement = "Occupé" | "Disponible"; // Pastille à droite du prix
+export type StatutLogement = "Occupé" | "Libre"; // Pastille à droite du prix
 
 export type LogementBailleur = {
   // Un logement publié par le bailleur
   id: string; // Identifiant unique
   nom: string; // « Studio Cité-Cicam #1 »
-  type: string; // Badge sur la photo : « Studio », « Chambre »...
-  repere: string; // « À 5 min du Campus B ESSEC »
+  type: TypeAnnonce; // Badge sur la photo : Studio, Chambre ou Colocation
+  description: string; // « À 500 m de l'ESSEC » : la ligne que voient les étudiants
   prix: number; // Loyer mensuel en francs CFA
-  statut: StatutLogement; // Occupé ou disponible
-  photo: ImageSourcePropType; // Photo du logement
+  statut: StatutLogement; // Occupé ou libre
+  equipements: EquipementsAnnonce; // Équipements & atouts cochés par le bailleur
+  enLigne: boolean; // Publié pendant la session : envoyé à l'espace étudiant
+  photo?: ImageSourcePropType; // Photo du logement (la caméra arrive à la séance 7)
   couleurPhoto: string; // Couleur affichée pendant le chargement
 }; // Fin du type LogementBailleur
 
@@ -31,11 +34,7 @@ export type Demande = {
 }; // Fin du type Demande
 
 export type ProfilBailleur = {
-  // Le bailleur connecté
-  nom: string; // « M. Emmanuel K. »
-  initiales: string; // « EK »
-  telephone: string; // Numéro affiché sur le profil
-  email: string; // Adresse e-mail
+  // Chiffres du bailleur connecté (son nom et ses numéros sont dans le compte partagé)
   verifie: boolean; // Seul un bailleur peut être vérifié par CampusLogis
   delaiReponse: string; // « < 1h »
   satisfaction: number; // Pourcentage de locataires satisfaits

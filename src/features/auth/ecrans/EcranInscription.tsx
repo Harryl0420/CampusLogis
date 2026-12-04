@@ -9,6 +9,7 @@ import { ChampFormulaire } from "@/composants/ChampFormulaire"; // Champ de sais
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Lien } from "@/composants/Lien"; // Lien de 48 dp de haut
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
+import { compteBailleur } from "@/hooks/useCompteBailleur"; // Numéros du bailleur, partagés avec l'espace étudiant
 import { useClavierVisible } from "@/hooks/useClavierVisible"; // Vrai quand le clavier est ouvert
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
@@ -30,9 +31,21 @@ export function EcranInscription() {
     mode: "onTouched", // Un champ est validé quand on le quitte, puis à chaque frappe
   }); // Fin de useForm
   const creerCompte = () =>
-    void handleSubmit((valeurs) =>
-      router.replace(valeurs.role === "bailleur" ? "/bailleur/tableau-de-bord" : "/accueil"),
-    )(); // Données valides : l'espace du rôle choisi remplace l'inscription (l'envoi au serveur arrive à la séance 5)
+    void handleSubmit((valeurs) => {
+      // Données valides : l'espace du rôle choisi remplace l'inscription (l'envoi au serveur arrive à la séance 5)
+      if (valeurs.role === "bailleur") {
+        // Le numéro d'inscription devient celui que les étudiants appellent, et aussi le numéro WhatsApp par défaut
+        compteBailleur.changer({
+          ...compteBailleur.lire(),
+          nom: valeurs.nom,
+          telephone: valeurs.telephone,
+          whatsapp: valeurs.telephone,
+        });
+        router.replace("/bailleur/tableau-de-bord");
+      } else {
+        router.replace("/accueil");
+      }
+    })();
   const retour = () => (router.canGoBack() ? router.back() : router.replace("/")); // Écran précédent, ou Bienvenue
   return (
     // L'en-tête reste fixe, le formulaire défile et remonte avec le clavier

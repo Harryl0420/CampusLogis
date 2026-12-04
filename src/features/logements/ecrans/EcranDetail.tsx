@@ -79,18 +79,22 @@ export function EcranDetail() {
           <Texte variante="titre" style={styles.extensible}>
             {logement.nom}
           </Texte>
-          <View style={[styles.pastilleNote, { borderColor: palette.bordure }]}>
-            <Note valeur={logement.note} />
-          </View>
+          {logement.note > 0 ? ( // Un logement tout juste publié n'a pas encore de note
+            <View style={[styles.pastilleNote, { borderColor: palette.bordure }]}>
+              <Note valeur={logement.note} />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.ligne} /* Distance au campus */>
           <Ionicons name="navigate-outline" size={16} color={palette.texteSecondaire} />
           <Texte variante="legende" couleur="texteSecondaire" style={styles.extensible}>
-            {`À ${formaterDistance(logement.distanceMetres)} ${logement.reperage} `}
-            <Texte variante="legende" style={styles.gras}>
-              {`(${logement.minutesAPied} min à pied)`}
-            </Texte>
+            {`${logement.description} `}
+            {logement.minutesAPied > 0 ? (
+              <Texte variante="legende" style={styles.gras}>
+                {`(${logement.minutesAPied} min à pied)`}
+              </Texte>
+            ) : null}
           </Texte>
         </View>
 
@@ -121,33 +125,35 @@ export function EcranDetail() {
 
         <CarteBailleur bailleur={logement.bailleur} />
 
-        <View
-          style={[
-            styles.encart,
-            styles.ligneCampus,
-            { backgroundColor: palette.surface, borderColor: palette.bordure },
-          ]} /* Campus */
-        >
-          <View style={[styles.pictogramme, { backgroundColor: palette.teinte }]}>
-            <Ionicons name="school-outline" size={22} color={palette.primaire} />
+        {logement.campus ? ( // Carte du campus, seulement si le campus le plus proche est connu
+          <View
+            style={[
+              styles.encart,
+              styles.ligneCampus,
+              { backgroundColor: palette.surface, borderColor: palette.bordure },
+            ]} /* Campus */
+          >
+            <View style={[styles.pictogramme, { backgroundColor: palette.teinte }]}>
+              <Ionicons name="school-outline" size={22} color={palette.primaire} />
+            </View>
+            <View style={styles.extensible}>
+              <Texte variante="legende" style={styles.gras}>
+                {logement.campus}
+              </Texte>
+              <Texte
+                variante="legende"
+                couleur="texteSecondaire"
+              >{`Entrée principale à ${formaterDistance(logement.distanceMetres)}`}</Texte>
+            </View>
+            <View style={[styles.itineraire, { backgroundColor: palette.fond }]}>
+              <Lien
+                libelle="Itinéraire"
+                variante="legende"
+                onPress={() => ouvrirCarte(`${logement.campus}, ${logement.ville}`)} // Ouvre l'application de cartes
+              />
+            </View>
           </View>
-          <View style={styles.extensible}>
-            <Texte variante="legende" style={styles.gras}>
-              {logement.campus}
-            </Texte>
-            <Texte
-              variante="legende"
-              couleur="texteSecondaire"
-            >{`Entrée principale à ${formaterDistance(logement.distanceMetres)}`}</Texte>
-          </View>
-          <View style={[styles.itineraire, { backgroundColor: palette.fond }]}>
-            <Lien
-              libelle="Itinéraire"
-              variante="legende"
-              onPress={() => ouvrirCarte(`${logement.campus}, ${logement.ville}`)} // Ouvre l'application de cartes
-            />
-          </View>
-        </View>
+        ) : null}
       </ScrollView>
 
       <View
@@ -179,8 +185,8 @@ export function EcranDetail() {
 
 const styles = StyleSheet.create({
   // Styles créés une seule fois
-  plein: { flex: 1 }, // Toute la hauteur au-dessus de la barre
-  contenu: { gap: espacements.m, paddingBottom: espacements.l }, // Pile du contenu
+  plein: { flex: 1, marginHorizontal: -espacements.m }, // Toute la hauteur et toute la largeur de l'écran : la photo n'est plus rognée sur les bords
+  contenu: { gap: espacements.m, paddingHorizontal: espacements.m, paddingBottom: espacements.l }, // Pile du contenu, marges latérales remises à l'intérieur
   photo: { marginHorizontal: -espacements.m, height: 280, overflow: "hidden" }, // Photo de 280 dp, sur toute la largeur de l'écran
   surPhoto: {
     // Couche posée sur la photo

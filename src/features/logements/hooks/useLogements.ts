@@ -1,4 +1,5 @@
 import { useState } from "react"; // État local
+import { useAnnonces } from "@/hooks/useAnnonces"; // Annonces publiées par les bailleurs
 import { distanceProche } from "../constantes"; // Seuil du filtre « < 1 km »
 import { listerLogements, listerTypesLogement } from "../depot"; // Accès aux données
 import type { TypeLogement } from "../types"; // Types de la fonctionnalité
@@ -6,6 +7,7 @@ import type { TypeLogement } from "../types"; // Types de la fonctionnalité
 // Hook de l'écran 4. Accueil : il lit les données par le dépôt, garde la recherche et les filtres, et calcule la liste à afficher
 export function useLogements() {
   // L'écran ne sait plus d'où viennent les logements
+  useAnnonces(); // S'abonne aux annonces : un logement publié par un bailleur apparaît tout de suite
   const logements = listerLogements(); // Liste complète, fournie par le dépôt
   const typesLogement = listerTypesLogement(); // Ordre du filtre « Type »
   const [recherche, setRecherche] = useState(""); // Texte tapé dans la barre de recherche

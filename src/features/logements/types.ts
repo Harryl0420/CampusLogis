@@ -36,7 +36,7 @@ export type Logement = {
   etiquette: string; // Mention à droite du prix : « Charges incluses », « Meublée »...
   distanceMetres: number; // Distance au repère, utilisée par le filtre « < 1 km »
   campus: string; // Campus le plus proche, carte du Détail : « Campus B ESSEC »
-  reperage: string; // Fin de la phrase de distance : « du Campus B ESSEC », « de Tradex Yassa »
+  description: string; // Ligne sous le titre, écrite par le bailleur : « À 350 m du Campus B ESSEC »
   minutesAPied: number; // Temps de marche jusqu'au campus
   note: number; // Note sur 5
   verifie: boolean; // Logement visité et validé par l'équipe campus : coche à côté de la note

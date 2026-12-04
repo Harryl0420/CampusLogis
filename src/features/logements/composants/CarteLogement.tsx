@@ -6,7 +6,6 @@ import { Carte } from "@/composants/Carte"; // Composant Carte de la convention
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { espacements } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
-import { formaterDistance } from "@/utils/formaterDistance"; // 350 devient « 350 m »
 import { formaterPrix } from "@/utils/formaterPrix"; // 45000 devient « 45 000 FCFA »
 import type { Logement } from "../types"; // Type de la fonctionnalité
 import { Note } from "./Note"; // « ★ 4.9 »
@@ -51,15 +50,19 @@ export function CarteLogement({ logement, hauteurPhoto, aDroiteDuPrix, onPress }
               accessibilityLabel="Logement vérifié par l'équipe campus"
             />
           ) : null}
-          <Note valeur={logement.note} />
+          {
+            logement.note > 0 ? (
+              <Note valeur={logement.note} />
+            ) : null /* Un logement tout juste publié n'a pas encore de note */
+          }
         </View>
       }
       complement={
-        // Calque ajouté : distance au repère
+        // Calque ajouté : la description écrite par le bailleur
         <View style={styles.ligne}>
           <Ionicons name="walk-outline" size={16} color={palette.texteSecondaire} />
           <Texte variante="legende" couleur="texteSecondaire">
-            {`À ${formaterDistance(logement.distanceMetres)} ${logement.reperage}`}
+            {logement.description}
           </Texte>
         </View>
       }

@@ -1,5 +1,4 @@
 import type { NomIcone } from "@/composants/icones"; // Type des noms d'icônes
-import type { ChoixTheme } from "@/theme/reglageTheme"; // Les trois choix de thème
 import type { Langue, Notifications } from "./types"; // Types de la fonctionnalité
 
 // Textes fixes du Profil : ce ne sont pas des données du serveur
@@ -7,17 +6,6 @@ export const langues: { valeur: Langue; libelle: string; detail: string; icone: 
   { valeur: "fr", libelle: "Français", detail: "Langue de l'application", icone: "language-outline" },
   { valeur: "en", libelle: "English", detail: "Traduction complète à la séance 8", icone: "globe-outline" },
 ]; // Les langues proposées
-
-export const themes: { valeur: ChoixTheme; libelle: string; detail: string; icone: NomIcone }[] = [
-  {
-    valeur: "automatique",
-    libelle: "Automatique",
-    detail: "Suit le réglage du téléphone",
-    icone: "phone-portrait-outline",
-  },
-  { valeur: "clair", libelle: "Clair", detail: "Fond blanc, texte foncé", icone: "sunny-outline" },
-  { valeur: "sombre", libelle: "Sombre", detail: "Fond foncé, plus doux la nuit", icone: "moon-outline" },
-]; // Les trois choix de l'écran Thème
 
 export const libellesNotifications: { cle: keyof Notifications; libelle: string; detail: string; icone: NomIcone }[] = [
   {

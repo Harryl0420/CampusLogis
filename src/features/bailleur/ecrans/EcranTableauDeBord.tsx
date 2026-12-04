@@ -1,18 +1,19 @@
 import { Ionicons } from "@expo/vector-icons"; // Jeu d'icônes Ionicons, inclus dans Expo
 import { useRouter } from "expo-router"; // Hook de navigation d'Expo Router
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native"; // Composants et outils
+import { Pressable, ScrollView, StyleSheet, View } from "react-native"; // Composants et outils
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Lien } from "@/composants/Lien"; // « Voir », « Tout voir »
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
+import { useState } from "react"; // État local : liste repliée ou dépliée
 import { formaterMontantCourt } from "@/utils/formaterMontantCourt"; // 450000 devient « 450k FCFA »
 import { CarteChiffre } from "../composants/CarteChiffre"; // Cartes de chiffres
 import { CarteLogementBailleur } from "../composants/CarteLogementBailleur"; // Carte d'un logement publié
 import { lireProfilBailleur } from "../depot"; // Accès aux données
 import { useDemandes } from "../hooks/useDemandes"; // Demandes de visite partagées
-import { useLogementsBailleur } from "../hooks/useLogementsBailleur"; // Logements du bailleur
+import { useBiens } from "../hooks/useBiens"; // Biens partagés avec « Mes biens »
 
 // Écran 11. Dashboard Bailleur : chiffres, demandes à valider, puis « Mes logements »
 export function EcranTableauDeBord() {
@@ -20,7 +21,9 @@ export function EcranTableauDeBord() {
   const router = useRouter(); // Objet de navigation
   const profil = lireProfilBailleur(); // Revenus du mois
   const { enAttente, nouvelles } = useDemandes(); // Demandes à valider et nouvelles du jour
-  const { visibles, total, toutVoir, basculerToutVoir, basculerStatut } = useLogementsBailleur(); // Logements
+  const { biens, occupes, total } = useBiens(); // Biens et nombre de logements occupés
+  const [toutVoir, setToutVoir] = useState(false); // Deux logements au départ, comme la maquette
+  const visibles = toutVoir ? biens : biens.slice(0, 2); // Liste affichée
   const premiere = enAttente[0]; // Demande la plus urgente, citée dans la carte
   const ouvrirDemandes = () => router.navigate("/bailleur/visites"); // Passe à l'onglet Visites du bailleur
 
@@ -52,7 +55,11 @@ export function EcranTableauDeBord() {
         </View>
 
         <View style={styles.chiffres} /* Trois cartes côte à côte */>
-          <CarteChiffre icone="business" valeur={String(total)} libelle="Logements" />
+          <CarteChiffre
+            icone="business"
+            valeur={`${occupes}/${total}`}
+            libelle="Occupés" /* Logements occupés sur le total */
+          />
           <CarteChiffre
             icone="calendar-outline"
             valeur={String(enAttente.length)}
@@ -91,27 +98,16 @@ export function EcranTableauDeBord() {
             {"Mes logements "}
             <Texte variante="legende" couleur="texteSecondaire">{`(${total} total)`}</Texte>
           </Texte>
-          <Lien libelle={toutVoir ? "Réduire" : "Tout voir >"} variante="legende" onPress={basculerToutVoir} />
+          <Lien
+            libelle={toutVoir ? "Réduire" : "Tout voir >"}
+            variante="legende"
+            onPress={() => setToutVoir((actuel) => !actuel)}
+          />
         </View>
         {visibles.map((logement) => (
           <CarteLogementBailleur
-            key={logement.id} // Clé unique : l'identifiant
-            logement={logement}
-            surModifier={() =>
-              Alert.alert(
-                logement.statut === "Disponible" ? "Aperçu" : "Modifier",
-                "La modification d'une annonce arrive avec le backend (séance 5).",
-              )
-            } // Fenêtre d'information en attendant le backend
-            surGerer={() =>
-              Alert.alert(logement.nom, `Ce logement est actuellement « ${logement.statut} ».`, [
-                { text: "Annuler", style: "cancel" },
-                {
-                  text: logement.statut === "Occupé" ? "Marquer disponible" : "Marquer occupé",
-                  onPress: () => basculerStatut(logement.id), // Change le statut affiché
-                },
-              ])
-            }
+            key={logement.id}
+            logement={logement} /* Statut seul : les boutons sont dans « Mes biens » */
           />
         ))}
       </ScrollView>

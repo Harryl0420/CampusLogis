@@ -8,23 +8,33 @@ import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
 import { formaterPrix } from "@/utils/formaterPrix"; // 45000 devient « 45 000 FCFA »
 import type { LogementBailleur } from "../types"; // Type de la fonctionnalité
 
+type Actions = {
+  // Les trois boutons de « Mes biens »
+  surModifier: () => void; // Ouvre le formulaire prérempli
+  surApercu: () => void; // Résumé de l'annonce telle que la voient les étudiants
+  surGerer: () => void; // Passe le logement d'occupé à libre, ou l'inverse
+}; // Fin des actions
+
 type Props = {
   // Props de la carte
   logement: LogementBailleur; // Le logement publié
-  surModifier: () => void; // « Modifier » (logement occupé) ou « Aperçu » (logement disponible)
-  surGerer: () => void; // « Gérer »
+  actions?: Actions; // Absentes sur le tableau de bord : on n'y voit que le statut
 }; // Fin des props
 
-// Carte d'un logement dans « Mes logements » : photo, nom, repère, prix, statut, puis deux boutons
-export function CarteLogementBailleur({ logement, surModifier, surGerer }: Props) {
+// Carte d'un logement du bailleur : photo, titre, description, prix, statut, puis les boutons dans « Mes biens »
+export function CarteLogementBailleur({ logement, actions }: Props) {
   const { palette } = useTheme(); // Palette claire ou sombre
-  const disponible = logement.statut === "Disponible"; // Un logement disponible met « Gérer » en avant
+  const libre = logement.statut === "Libre"; // Un logement libre est mis en avant en rose
   return (
     // Cadre surface
     <View style={[styles.carte, { backgroundColor: palette.surface, borderColor: palette.bordure }]}>
       <View style={styles.rangee} /* Photo à gauche, textes à droite */>
         <View style={[styles.photo, { backgroundColor: logement.couleurPhoto }]}>
-          <Image source={logement.photo} style={styles.image} accessibilityIgnoresInvertColors />
+          {logement.photo ? (
+            <Image source={logement.photo} style={styles.image} accessibilityIgnoresInvertColors />
+          ) : (
+            <Ionicons name="image-outline" size={28} color={palette.texteSecondaire} /* En attendant la photo */ />
+          )}
           <View style={[styles.type, { backgroundColor: palette.fond }]} /* Badge du type */>
             <Texte variante="legende" style={styles.gras}>
               {logement.type}
@@ -38,7 +48,7 @@ export function CarteLogementBailleur({ logement, surModifier, surGerer }: Props
           <View style={styles.ligne}>
             <Ionicons name="location-outline" size={14} color={palette.texteSecondaire} />
             <Texte variante="legende" couleur="texteSecondaire" style={styles.extensible} numberOfLines={1}>
-              {logement.repere}
+              {logement.description}
             </Texte>
           </View>
           <View style={styles.prix} /* Prix à gauche, statut à droite */>
@@ -51,16 +61,14 @@ export function CarteLogementBailleur({ logement, surModifier, surGerer }: Props
             <View
               style={[
                 styles.statut,
-                { backgroundColor: disponible ? palette.teinte : palette.fond, borderColor: palette.bordure },
+                { backgroundColor: libre ? palette.teinte : palette.fond, borderColor: palette.bordure },
               ]}
             >
-              <View
-                style={[styles.point, { backgroundColor: disponible ? palette.primaire : palette.texteSecondaire }]}
-              />
+              <View style={[styles.point, { backgroundColor: libre ? palette.primaire : palette.texteSecondaire }]} />
               <Texte
                 variante="legende"
-                couleur={disponible ? "primaire" : "texteSecondaire"}
-                style={disponible ? styles.gras : null}
+                couleur={libre ? "primaire" : "texteSecondaire"}
+                style={libre ? styles.gras : null}
               >
                 {logement.statut}
               </Texte>
@@ -68,26 +76,37 @@ export function CarteLogementBailleur({ logement, surModifier, surGerer }: Props
           </View>
         </View>
       </View>
-      <View style={styles.actions} /* Deux boutons côte à côte */>
-        <View style={styles.extensible}>
-          <Bouton
-            libelle={disponible ? "Aperçu" : "Modifier"}
-            type="secondaire"
-            icone={disponible ? "eye-outline" : "pencil-outline"}
-            positionIcone="debut"
-            onPress={surModifier}
-          />
+      {actions ? (
+        <View style={styles.actions} /* Les trois boutons de « Mes biens » */>
+          <View style={styles.extensible}>
+            <Bouton
+              libelle="Modifier"
+              type="secondaire"
+              icone="pencil-outline"
+              positionIcone="debut"
+              onPress={actions.surModifier}
+            />
+          </View>
+          <View style={styles.extensible}>
+            <Bouton
+              libelle="Aperçu"
+              type="secondaire"
+              icone="eye-outline"
+              positionIcone="debut"
+              onPress={actions.surApercu}
+            />
+          </View>
+          <View style={styles.extensible}>
+            <Bouton
+              libelle="Gérer"
+              type={libre ? "primaire" : "secondaire"} // Rose plein pour un logement à louer
+              icone="options-outline"
+              positionIcone="debut"
+              onPress={actions.surGerer}
+            />
+          </View>
         </View>
-        <View style={styles.extensible}>
-          <Bouton
-            libelle="Gérer"
-            type={disponible ? "primaire" : "secondaire"} // Rose plein pour un logement à louer
-            icone="options-outline"
-            positionIcone="debut"
-            onPress={surGerer}
-          />
-        </View>
-      </View>
+      ) : null}
     </View>
   ); // Fin du rendu
 }
@@ -102,8 +121,16 @@ const styles = StyleSheet.create({
     borderRadius: rayons.moyen, // Rayon moyen
   }, // Fin de la carte
   rangee: { flexDirection: "row", gap: espacements.m }, // Photo puis textes
-  photo: { width: 104, height: 104, borderRadius: rayons.petit, overflow: "hidden" }, // Photo carrée de 104 dp
-  image: { width: "100%", height: "100%" }, // L'image remplit le cadre
+  photo: {
+    // Photo carrée de 104 dp
+    width: 104,
+    height: 104,
+    borderRadius: rayons.petit, // Rayon petit
+    overflow: "hidden", // Coins arrondis
+    alignItems: "center", // Icône d'attente centrée
+    justifyContent: "center", // Icône d'attente centrée
+  }, // Fin de la photo
+  image: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" }, // L'image remplit le cadre
   type: {
     // Badge du type, en haut à gauche de la photo
     position: "absolute", // Par-dessus l'image
@@ -117,7 +144,7 @@ const styles = StyleSheet.create({
   ligne: { flexDirection: "row", alignItems: "center", gap: espacements.xs }, // Icône puis texte
   prix: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: espacements.s }, // Prix puis statut
   statut: {
-    // Pastille « Occupé » ou « Disponible »
+    // Pastille « Occupé » ou « Libre »
     flexDirection: "row", // Point puis texte
     alignItems: "center", // Centrés verticalement
     gap: espacements.xs, // Écart xs
@@ -126,8 +153,12 @@ const styles = StyleSheet.create({
     borderRadius: rayons.pilule, // Pilule
     borderWidth: 1, // Contour
   }, // Fin de la pastille
-  point: { width: espacements.xs + 2, height: espacements.xs + 2, borderRadius: rayons.pilule }, // Point de 6 dp
-  actions: { flexDirection: "row", gap: espacements.s }, // Deux boutons
+  point: {
+    width: espacements.xs + espacements.xs / 2,
+    height: espacements.xs + espacements.xs / 2,
+    borderRadius: rayons.pilule,
+  }, // Point de 6 dp
+  actions: { flexDirection: "row", gap: espacements.s }, // Trois boutons
   extensible: { flex: 1 }, // Prend la place restante
   gras: { fontFamily: polices["600"] }, // Demi-gras
 }); // Fin des styles
