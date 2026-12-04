@@ -12,6 +12,8 @@ import { useClavierVisible } from "@/hooks/useClavierVisible"; // Vrai quand le 
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
+import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
+import { useConnexion } from "../hooks/useAuth"; // Envoi de la connexion à Supabase
 
 // Écran 2. Connexion : en-tête, marque, titre, deux champs, bouton, lien vers l'inscription et carte d'information
 export function EcranConnexion() {
@@ -20,6 +22,7 @@ export function EcranConnexion() {
   const [telephone, setTelephone] = useState(""); // Numéro saisi
   const [motDePasse, setMotDePasse] = useState(""); // Mot de passe saisi
   const clavierVisible = useClavierVisible(); // Hook personnalisé
+  const connexion = useConnexion(); // mutate pour envoyer, isPending pendant l'envoi, error en cas d'échec
   const formulaireRempli = telephone.length > 0 && motDePasse.length > 0; // Les deux champs contiennent quelque chose
   const retour = () => (router.canGoBack() ? router.back() : router.replace("/")); // Écran précédent, ou Bienvenue s'il n'y en a pas
   return (
@@ -77,9 +80,14 @@ export function EcranConnexion() {
             />
             <Bouton
               libelle="Se connecter" // Calque Libellé
-              etat={formulaireRempli ? "normal" : "desactive"} // Prévention des erreurs : désactivé tant qu'un champ est vide
-              onPress={() => router.replace("/accueil")} // Les onglets remplacent l'authentification : Retour ne ramène pas ici (la vraie connexion arrive au chapitre 5)
+              etat={formulaireRempli && !connexion.isPending ? "normal" : "desactive"} // Désactivé tant qu'un champ est vide, et pendant l'envoi (pas de double toucher)
+              onPress={() => connexion.mutate({ telephone, motDePasse })} // Envoi à Supabase ; si la session s'ouvre, le layout racine affiche l'espace du rôle
             />
+            {connexion.error ? ( // Message seulement en cas d'échec
+              <Texte variante="legende" couleur="erreur">
+                {messageErreur(connexion.error)}
+              </Texte>
+            ) : null}
           </View>
           <Lien
             prefixe="Vous n'avez pas de compte ?" // Début de phrase en gris

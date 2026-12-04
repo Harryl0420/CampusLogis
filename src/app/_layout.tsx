@@ -3,7 +3,7 @@ import { Roboto_600SemiBold } from "@expo-google-fonts/roboto/600SemiBold"; // R
 import { Roboto_700Bold } from "@expo-google-fonts/roboto/700Bold"; // Roboto Bold
 import { QueryClientProvider } from "@tanstack/react-query"; // Rend le cache de TanStack Query accessible à tous les écrans
 import { useFonts } from "expo-font"; // Hook de chargement des polices
-import { Stack } from "expo-router"; // Pile d'écrans
+import { Stack, useRouter, useSegments } from "expo-router"; // Pile d'écrans, navigation et adresse actuelle
 import * as SplashScreen from "expo-splash-screen"; // Écran de démarrage
 import { StatusBar } from "expo-status-bar"; // Barre d'état du téléphone
 import { useEffect } from "react"; // Effet de bord
@@ -23,8 +23,19 @@ export default function RacineLayout() {
   const sessionPrete = useSession((etat) => etat.pret); // Vrai quand la session enregistrée a été relue
   const role = useSession((etat) => roleDe(etat.utilisateur)); // « etudiant », « bailleur », ou null sans session
   const policesPretes = policesChargees || erreurPolices !== null; // Polices chargées, ou échec : on continue avec la police du système
+  const segments = useSegments(); // Morceaux de l'adresse actuelle : ["(onglets)", "accueil"], ["bailleur", "biens"]...
+  const router = useRouter(); // Objet de navigation
+  const groupe: string | undefined = segments[0]; // Premier morceau : le groupe ou le dossier affiché
 
   useEffect(() => suivreSession(), []); // Abonnement aux changements de session au montage ; la fonction renvoyée l'arrête au démontage
+  useEffect(() => {
+    // Après une connexion ou une inscription, l'adresse « / » (Bienvenue) n'existe plus : on ouvre l'accueil du rôle
+    if (!sessionPrete || !session) return; // Rien à faire sans session
+    const espaceEtudiant = groupe === "(onglets)" || groupe === "demande" || groupe === "paiement"; // Écrans de l'étudiant
+    if (role === "etudiant" && !espaceEtudiant) router.replace("/accueil"); // Étudiant hors de son espace : Accueil
+    if (role === "bailleur" && groupe !== "bailleur") router.replace("/bailleur/tableau-de-bord"); // Bailleur hors de son espace : tableau de bord
+  }, [sessionPrete, session, role, groupe, router]); // Se relance à chaque changement de session ou d'adresse
+
   useEffect(() => {
     // S'exécute après l'affichage, puis à chaque changement des dépendances
     if (policesPretes && sessionPrete) SplashScreen.hideAsync(); // Tout est prêt : on retire l'écran de démarrage

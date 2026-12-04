@@ -36,3 +36,10 @@ export function suivreSession(): () => void {
   }); // Fin de l'abonnement
   return () => data.subscription.unsubscribe(); // Nettoyage : fin de l'abonnement
 }
+
+// Déconnexion : partagée par toutes les fonctionnalités (Profil étudiant et Profil bailleur)
+export async function deconnecter(): Promise<void> {
+  // Ferme la session sur le serveur et sur le téléphone
+  const { error } = await supabase.auth.signOut(); // Supabase efface aussi la session de SecureStore
+  if (error) throw error; // L'erreur remonte à TanStack Query, qui l'expose à l'écran
+}

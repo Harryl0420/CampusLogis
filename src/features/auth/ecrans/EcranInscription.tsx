@@ -9,11 +9,12 @@ import { ChampFormulaire } from "@/composants/ChampFormulaire"; // Champ de sais
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Lien } from "@/composants/Lien"; // Lien de 48 dp de haut
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
-import { compteBailleur } from "@/hooks/useCompteBailleur"; // Numéros du bailleur, partagés avec l'espace étudiant
 import { useClavierVisible } from "@/hooks/useClavierVisible"; // Vrai quand le clavier est ouvert
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
+import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
+import { useInscription } from "../hooks/useAuth"; // Envoi de l'inscription à Supabase
 import { CarteRole } from "../composants/CarteRole"; // Carte de choix, dans la même fonctionnalité : chemin relatif
 import { schemaInscription, type ValeursInscription } from "../schemas"; // Règles du formulaire et type des valeurs
 
@@ -30,22 +31,8 @@ export function EcranInscription() {
     defaultValues: valeursDeDepart, // Valeurs du formulaire vide
     mode: "onTouched", // Un champ est validé quand on le quitte, puis à chaque frappe
   }); // Fin de useForm
-  const creerCompte = () =>
-    void handleSubmit((valeurs) => {
-      // Données valides : l'espace du rôle choisi remplace l'inscription (l'envoi au serveur arrive à la séance 5)
-      if (valeurs.role === "bailleur") {
-        // Le numéro d'inscription devient celui que les étudiants appellent, et aussi le numéro WhatsApp par défaut
-        compteBailleur.changer({
-          ...compteBailleur.lire(),
-          nom: valeurs.nom,
-          telephone: valeurs.telephone,
-          whatsapp: valeurs.telephone,
-        });
-        router.replace("/bailleur/tableau-de-bord");
-      } else {
-        router.replace("/accueil");
-      }
-    })();
+  const inscription = useInscription(); // mutate pour envoyer, isPending pendant l'envoi, error en cas d'échec
+  const creerCompte = () => void handleSubmit((valeurs) => inscription.mutate(valeurs))(); // Données valides : envoi à Supabase ; la session s'ouvre et le layout racine affiche l'espace du rôle choisi
   const retour = () => (router.canGoBack() ? router.back() : router.replace("/")); // Écran précédent, ou Bienvenue
   return (
     // L'en-tête reste fixe, le formulaire défile et remonte avec le clavier
@@ -135,10 +122,16 @@ export function EcranInscription() {
               et confirmez avoir pris connaissance de notre politique de confidentialité.
             </Texte>
           </View>
+          {inscription.error ? ( // Message seulement en cas d'échec, juste au-dessus du bouton
+            <Texte variante="legende" couleur="erreur">
+              {messageErreur(inscription.error)}
+            </Texte>
+          ) : null}
           <Bouton
             libelle="Créer mon compte" // Calque Libellé
             icone="arrow-forward" // Flèche de la maquette
-            onPress={creerCompte} // Valide le formulaire : les messages s'affichent sous les champs à corriger
+            etat={inscription.isPending ? "desactive" : "normal"} // Désactivé pendant l'envoi : pas de compte créé deux fois
+            onPress={creerCompte} // Valide le formulaire avant d'envoyer
           />
         </ScrollView>
         {clavierVisible ? null : ( // Rendu conditionnel : le lien est masqué quand le clavier est ouvert

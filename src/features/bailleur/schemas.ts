@@ -1,5 +1,5 @@
 import { z } from "zod"; // Bibliothèque de validation
-import { champTelephone, nettoyerTelephone } from "@/utils/validation"; // Règle partagée du numéro de téléphone
+import { nettoyerTelephone } from "@/utils/validation"; // Règle partagée du numéro de téléphone
 
 // Schéma du formulaire « Ajouter un nouveau logement » (et de sa modification)
 export const schemaBien = z.object({
@@ -27,7 +27,6 @@ export type ValeursBien = z.infer<typeof schemaBien>; // Type déduit du schéma
 export const schemaCompteBailleur = z
   .object({
     nom: z.string().trim().min(2, "Entrez votre nom complet"), // Nom affiché aux étudiants
-    telephone: champTelephone, // Numéro appelé par « Contacter le bailleur »
     memeNumero: z.boolean(), // Vrai : WhatsApp utilise le même numéro
     whatsapp: z.string().trim(), // Numéro WhatsApp, vérifié ci-dessous seulement s'il est différent
     email: z

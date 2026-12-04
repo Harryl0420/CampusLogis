@@ -35,8 +35,18 @@ export type Demande = {
 
 export type ProfilBailleur = {
   // Chiffres du bailleur connecté (son nom et ses numéros sont dans le compte partagé)
-  verifie: boolean; // Seul un bailleur peut être vérifié par CampusLogis
   delaiReponse: string; // « < 1h »
   satisfaction: number; // Pourcentage de locataires satisfaits
   revenusMois: number; // Revenus du mois en francs CFA
 }; // Fin du type ProfilBailleur
+
+export type CompteBailleur = {
+  // Le bailleur connecté, lu dans la table profils
+  nom: string; // Nom affiché aux étudiants
+  telephone: string; // Numéro d'inscription : appelé par « Contacter » ; il ne se modifie pas
+  whatsapp: string; // Numéro WhatsApp : le même ou un autre
+  email: string; // Adresse e-mail facultative
+  verifie: boolean; // Profil vérifié par l'équipe CampusLogis
+}; // Fin du type CompteBailleur
+
+export type ModificationsCompte = Pick<CompteBailleur, "nom" | "whatsapp" | "email">; // Les colonnes que le serveur laisse modifier

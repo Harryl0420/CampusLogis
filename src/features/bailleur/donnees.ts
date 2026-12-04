@@ -2,7 +2,6 @@ import type { Demande, LogementBailleur, ProfilBailleur } from "./types"; // Typ
 
 // Données fictives : seul le fichier depot.ts les lit ; à la séance 5, elles viendront du backend
 export const profil: ProfilBailleur = {
-  verifie: true,
   delaiReponse: "< 1h",
   satisfaction: 100,
   revenusMois: 450000,

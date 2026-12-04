@@ -1,14 +1,14 @@
 // Les types de données de la fonctionnalité « profil »
-export type Utilisateur = {
-  // L'étudiant connecté
+export type Profil = {
+  // L'utilisateur connecté, lu dans la table profils
   nom: string; // Nom complet
-  initiales: string; // Affichées dans l'avatar tant qu'il n'y a pas de photo
-  statut: string; // Texte du badge sous le nom : « Étudiante à Douala »
-  telephone: string; // Numéro, tel qu'il a été saisi
-  email: string; // Adresse e-mail, facultative (chaîne vide si absente)
-  etablissement: string; // Université ou école
-  statistiques: { visites: number; favoris: number; dossier: number }; // Carte des trois chiffres ; dossier en pourcentage
-}; // Fin du type Utilisateur
+  telephone: string; // Numéro d'inscription, sans espaces : il sert à la connexion et ne se modifie pas
+  email: string; // Adresse e-mail facultative (chaîne vide si absente)
+  etablissement: string; // Université ou école (chaîne vide si absente)
+  creeLe: string; // Date de création du compte, au format ISO
+}; // Fin du type Profil
+
+export type ModificationsProfil = Pick<Profil, "nom" | "email" | "etablissement">; // Les seules colonnes que le serveur laisse modifier
 
 export type Langue = "fr" | "en"; // Les langues proposées
 
