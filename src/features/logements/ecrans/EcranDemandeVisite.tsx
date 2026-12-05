@@ -21,7 +21,7 @@ export function EcranDemandeVisite() {
   const router = useRouter(); // Objet de navigation
   const { palette } = useTheme(); // Palette claire ou sombre
   const { id } = useLocalSearchParams<{ id: string }>(); // « l1 » dans /demande/l1
-  const logement = useLogement(id); // Logement concerné, ou undefined
+  const { logement, chargement } = useLogement(id); // Logement lu sur le serveur, ou null
   const { control, handleSubmit, setValue } = useForm({
     // Le formulaire et ses outils
     resolver: zodResolver(schemaDemandeVisite), // Validation par le schéma Zod
@@ -36,7 +36,7 @@ export function EcranDemandeVisite() {
       <Ecran>
         <Retour titre="Demande de visite" />
         <Texte couleur="texteSecondaire" style={styles.introuvable}>
-          {"Ce logement n'existe plus ou a été retiré."}
+          {chargement ? "Chargement du logement…" : "Ce logement n'existe plus ou a été retiré."}
         </Texte>
       </Ecran>
     );
@@ -46,7 +46,7 @@ export function EcranDemandeVisite() {
     // Appelée seulement si tous les champs respectent le schéma : le parcours continue vers le Paiement
     router.push({
       pathname: "/paiement/[id]", // Écran 7. Paiement
-      params: { id: logement.id, date: valeurs.date, creneau: valeurs.creneau }, // L'identifiant, plus la date et le créneau choisis
+      params: { id: logement.id, date: valeurs.date, creneau: valeurs.creneau, message: valeurs.message }, // L'identifiant, la date, le créneau et le message
     }); // Le montant sera retrouvé dans les données à partir de l'identifiant
   }; // Fin d'envoyer
 

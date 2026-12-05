@@ -4,6 +4,7 @@ import { Bouton } from "@/composants/Bouton"; // « Ajouter un nouveau logement 
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { espacements } from "@/theme/tokens"; // Mesures de la maquette
+import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
 import { formaterPrix } from "@/utils/formaterPrix"; // 45000 devient « 45 000 FCFA »
 import { CarteLogementBailleur } from "../composants/CarteLogementBailleur"; // Carte d'un bien, avec ses boutons
 import { equipementsProposes } from "../constantes"; // Libellés des équipements
@@ -27,12 +28,14 @@ function apercu(bien: LogementBailleur) {
 // Onglet « Mes biens » : tous les logements du bailleur, le bouton d'ajout, et les boutons Modifier, Aperçu, Gérer
 export function EcranMesBiens() {
   const router = useRouter(); // Objet de navigation
-  const { biens, occupes, total, basculerStatut } = useBiens(); // Biens, compteurs et changement de statut
+  const { biens, occupes, total, basculerStatut, chargement, erreur, actualiser, actualisation } = useBiens(); // Biens lus sur Supabase
   return (
     // Seul le bord haut est protégé : la barre d'onglets gère le bas
     <Ecran bords={["top"]}>
       <FlatList
         data={biens} // Tous les biens, le plus récent en premier
+        refreshing={actualisation} // Roue du geste « tirer pour actualiser »
+        onRefresh={actualiser} // Tirer la liste vers le bas la recharge
         keyExtractor={(bien) => bien.id} // Clé unique : l'identifiant
         contentContainerStyle={styles.liste} // Marges de la liste
         showsVerticalScrollIndicator={false} // Pas de barre de défilement visible
@@ -50,8 +53,12 @@ export function EcranMesBiens() {
           </View>
         }
         ListEmptyComponent={
-          <Texte couleur="texteSecondaire" style={styles.vide}>
-            Ajoutez votre premier logement : il sera proposé aux étudiants.
+          <Texte couleur={erreur ? "erreur" : "texteSecondaire"} style={styles.vide}>
+            {chargement
+              ? "Chargement de vos biens…"
+              : erreur
+                ? messageErreur(erreur)
+                : "Ajoutez votre premier logement : il sera proposé aux étudiants."}
           </Texte>
         }
         renderItem={({ item }) => (
@@ -65,7 +72,7 @@ export function EcranMesBiens() {
                   { text: "Annuler", style: "cancel" },
                   {
                     text: item.statut === "Occupé" ? "Marquer libre" : "Marquer occupé",
-                    onPress: () => basculerStatut(item.id), // Libre : proposé aux étudiants ; occupé : retiré
+                    onPress: () => basculerStatut(item.id, item.statut === "Libre"), // Libre : proposé aux étudiants ; occupé : retiré
                   },
                 ]),
             }}

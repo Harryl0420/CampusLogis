@@ -1,47 +1,48 @@
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"; // Requête paginée : les pages s'ajoutent les unes aux autres
 import { useState } from "react"; // État local
-import { useAnnonces } from "@/hooks/useAnnonces"; // Annonces publiées par les bailleurs
-import { distanceProche } from "../constantes"; // Seuil du filtre « < 1 km »
-import { listerLogements, listerTypesLogement } from "../depot"; // Accès aux données
+import { TAILLE_PAGE, typesLogement } from "../constantes"; // Taille d'une page et ordre du filtre « Type »
+import { listerLogements } from "../depot"; // Accès aux données
 import type { TypeLogement } from "../types"; // Types de la fonctionnalité
 
-// Hook de l'écran 4. Accueil : il lit les données par le dépôt, garde la recherche et les filtres, et calcule la liste à afficher
+// Hook de l'écran 4. Accueil : il garde la recherche et les filtres, et charge les logements page par page
 export function useLogements() {
-  // L'écran ne sait plus d'où viennent les logements
-  useAnnonces(); // S'abonne aux annonces : un logement publié par un bailleur apparaît tout de suite
-  const logements = listerLogements(); // Liste complète, fournie par le dépôt
-  const typesLogement = listerTypesLogement(); // Ordre du filtre « Type »
   const [recherche, setRecherche] = useState(""); // Texte tapé dans la barre de recherche
-  const [triParPrix, setTriParPrix] = useState(false); // Filtre « Prix » : du moins cher au plus cher
+  const [triParPrix, setTriParPrix] = useState(false); // Filtre « Prix »
   const [procheSeulement, setProcheSeulement] = useState(false); // Filtre « < 1 km »
   const [type, setType] = useState<TypeLogement | null>(null); // Filtre « Type », aucun au départ
+  const filtres = { recherche: recherche.trim(), type, procheSeulement, triParPrix }; // Ce que l'on envoie au serveur
 
-  const basculerTriParPrix = () => setTriParPrix((actuel) => !actuel); // Retoucher le filtre l'annule
-  const basculerProche = () => setProcheSeulement((actuel) => !actuel); // Retoucher le filtre l'annule
-  const typeSuivant = () =>
-    // Chaque toucher passe au type suivant : Tous, Studio, Chambre, Colocation, puis Tous
-    setType((actuel) =>
-      actuel === null ? typesLogement[0] : (typesLogement[typesLogement.indexOf(actuel) + 1] ?? null),
-    );
-
-  const texte = recherche.trim().toLowerCase(); // Recherche sans espaces superflus ni majuscules
-  const filtres = logements.filter(
-    // Liste recalculée à chaque affichage
-    (l) =>
-      (type === null || l.type === type) && // Filtre « Type »
-      (!procheSeulement || l.distanceMetres < distanceProche) && // Filtre « < 1 km »
-      `${l.nom} ${l.quartier} ${l.campus}`.toLowerCase().includes(texte), // Recherche sur le nom, le quartier et le campus
-  );
-  const resultats = triParPrix ? [...filtres].sort((a, b) => a.prix - b.prix) : filtres; // Copie triée : on ne modifie jamais les données
+  const requete = useInfiniteQuery({
+    // TanStack Query gère le chargement, le cache, les erreurs et les pages
+    queryKey: ["logements", "liste", filtres], // Une liste en cache par recherche et par combinaison de filtres
+    queryFn: ({ pageParam }) => listerLogements(pageParam, filtres), // Charge la page demandée
+    initialPageParam: 0, // La première page porte le numéro 0
+    getNextPageParam: (dernierePage, pages) => (dernierePage.length < TAILLE_PAGE ? undefined : pages.length), // Page incomplète : c'était la dernière
+    placeholderData: keepPreviousData, // Pendant une nouvelle recherche, l'ancienne liste reste affichée
+  });
 
   return {
     recherche,
     setRecherche,
     triParPrix,
-    basculerTriParPrix,
+    basculerTriParPrix: () => setTriParPrix((actuel) => !actuel), // Retoucher le filtre l'annule
     procheSeulement,
-    basculerProche,
+    basculerProche: () => setProcheSeulement((actuel) => !actuel), // Retoucher le filtre l'annule
     type,
-    typeSuivant,
-    resultats,
+    typeSuivant: () =>
+      // Chaque toucher passe au type suivant : Tous, Studio, Chambre, Colocation, puis Tous
+      setType((actuel) =>
+        actuel === null ? typesLogement[0] : (typesLogement[typesLogement.indexOf(actuel) + 1] ?? null),
+      ),
+    resultats: requete.data?.pages.flat() ?? [], // Toutes les pages chargées, mises bout à bout
+    chargement: requete.isPending, // Vrai au tout premier chargement
+    erreur: requete.error, // Erreur du dernier chargement, ou null
+    chargerLaSuite: () => {
+      // Page suivante, s'il y en a une et qu'elle n'est pas déjà demandée
+      if (requete.hasNextPage && !requete.isFetchingNextPage) void requete.fetchNextPage();
+    },
+    chargementSuite: requete.isFetchingNextPage, // Vrai pendant le chargement de la page suivante
+    actualiser: () => void requete.refetch(), // Recharge la liste (geste « tirer pour actualiser »)
+    actualisation: requete.isRefetching && !requete.isFetchingNextPage, // Vrai pendant l'actualisation
   }; // Ce dont l'écran a besoin
 }

@@ -1,16 +1,33 @@
-import { creerReglage } from "@/utils/reglage"; // Valeur partagée entre plusieurs écrans
-import { listerDemandes } from "../depot"; // Accès aux données
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"; // Requêtes, mutations et cache
+import { useSession } from "@/services/session"; // Bailleur connecté
+import { listerDemandes, repondreDemande } from "../depot"; // Accès aux données
 import type { StatutDemande } from "../types"; // Type du statut
 
-const demandesPartagees = creerReglage(listerDemandes()); // Partagées par le tableau de bord et l'onglet Visites
-
-// Hook des demandes de visite : la liste, les compteurs et la réponse du bailleur
+// Hook des demandes de visite : la liste lue sur Supabase, les compteurs et la réponse du bailleur
 export function useDemandes() {
-  const demandes = demandesPartagees.useValeur(); // Se redessine dès qu'une demande change
+  const id = useSession((etat) => etat.utilisateur?.id) ?? ""; // Bailleur connecté
+  const cache = useQueryClient(); // Le cache de TanStack Query
+  const requete = useQuery({
+    queryKey: ["demandes", id], // Clé du cache : les demandes reçues par ce bailleur
+    queryFn: () => listerDemandes(id),
+    enabled: Boolean(id),
+  });
+  const reponse = useMutation({
+    mutationFn: ({ demandeId, statut }: { demandeId: string; statut: StatutDemande }) =>
+      repondreDemande(demandeId, statut),
+    onSuccess: () => void cache.invalidateQueries({ queryKey: ["demandes", id] }), // La liste et les compteurs se mettent à jour
+  });
+  const demandes = requete.data ?? []; // Vide pendant le chargement
   const enAttente = demandes.filter((d) => d.statut === "En attente"); // Demandes à valider
-  const nouvelles = enAttente.filter((d) => d.nouvelle).length; // Le « +2 » de la maquette
-  const repondre = (id: string, statut: StatutDemande) =>
-    // Accepte ou refuse une demande ; l'étudiant sera prévenu par le backend (séance 5)
-    demandesPartagees.changer(demandes.map((d) => (d.id === id ? { ...d, statut, nouvelle: false } : d)));
-  return { demandes, enAttente, nouvelles, repondre }; // Ce dont les écrans ont besoin
+  return {
+    demandes,
+    enAttente,
+    nouvelles: enAttente.filter((d) => d.nouvelle).length, // Le « +2 » du tableau de bord
+    chargement: requete.isPending && Boolean(id),
+    erreur: requete.error,
+    actualiser: () => void requete.refetch(), // Geste « tirer pour actualiser »
+    actualisation: requete.isRefetching,
+    repondre: (demandeId: string, statut: StatutDemande) => reponse.mutate({ demandeId, statut }), // Confirmer, refuser, effectuée
+    erreurReponse: reponse.error, // Échec d'une réponse
+  }; // Ce dont les écrans ont besoin
 }

@@ -25,7 +25,7 @@ export function EcranDetail() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>(); // Paramètre de l'adresse : « l1 » dans /accueil/l1
   const { estFavori, basculer } = useFavoris(); // Favoris partagés : le cœur met aussi à jour l'onglet Favoris
-  const logement = useLogement(id); // Logement correspondant, ou undefined
+  const { logement, chargement } = useLogement(id); // Logement lu sur le serveur, ou null
   const retour = () => (router.canGoBack() ? router.back() : router.replace("/accueil")); // Écran précédent, ou Accueil
 
   if (!logement) {
@@ -33,9 +33,9 @@ export function EcranDetail() {
     return (
       <Ecran bords={["top"]}>
         <View style={styles.introuvable}>
-          <Texte variante="sousTitre">Logement introuvable</Texte>
+          <Texte variante="sousTitre">{chargement ? "Chargement…" : "Logement introuvable"}</Texte>
           <Texte couleur="texteSecondaire" style={styles.centre}>
-            {"Ce logement n'existe plus ou a été retiré."}
+            {chargement ? "Le logement arrive du serveur." : "Ce logement n'existe plus ou a été retiré."}
           </Texte>
           <Bouton libelle="Retour à l'accueil" onPress={() => router.replace("/accueil")} />
         </View>

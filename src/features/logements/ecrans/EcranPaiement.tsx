@@ -11,10 +11,12 @@ import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
 import { formaterDateLongue } from "@/utils/dates"; // « 25/11/2026 » devient « Mercredi 25 novembre 2026 »
 import { formaterPrix } from "@/utils/formaterPrix"; // 10000 devient « 10 000 FCFA »
+import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
 import { BandeauDemonstration } from "../composants/BandeauDemonstration"; // Bandeau « Mode démonstration »
 import { CarteReservation } from "../composants/CarteReservation"; // Carte « Réservation d'arrhes »
 import { ChoixOperateur } from "../composants/ChoixOperateur"; // Ligne d'opérateur
 import { operateursPaiement } from "../constantes"; // MTN Mobile Money et Orange Money
+import { useDemanderVisite } from "../hooks/useDemanderVisite"; // Écriture de la visite sur le serveur
 import { useLogement } from "../hooks/useLogement"; // Le logement à réserver
 import { schemaPaiement, type ValeursPaiement } from "../schemas"; // Règles du formulaire et type des valeurs
 
@@ -24,8 +26,14 @@ const valeursDeDepart: ValeursPaiement = { operateur: "mtn", numero: "" }; // MT
 export function EcranPaiement() {
   const router = useRouter(); // Objet de navigation
   const { palette } = useTheme(); // Palette claire ou sombre
-  const { id, date, creneau } = useLocalSearchParams<{ id: string; date?: string; creneau?: string }>(); // /paiement/l1?date=...&creneau=...
-  const logement = useLogement(id); // Le montant vient des données, jamais de l'écran précédent
+  const { id, date, creneau, message } = useLocalSearchParams<{
+    id: string;
+    date?: string;
+    creneau?: string;
+    message?: string;
+  }>(); // /paiement/l1?date=...&creneau=...&message=...
+  const demande = useDemanderVisite(); // mutate pour créer la visite, isPending pendant l'envoi, error en cas d'échec
+  const { logement, chargement } = useLogement(id); // La caution vient du serveur, jamais de l'écran précédent
   const { control, handleSubmit } = useForm({
     // Le formulaire et ses outils
     resolver: zodResolver(schemaPaiement), // Validation par le schéma Zod
@@ -40,7 +48,7 @@ export function EcranPaiement() {
       <Ecran>
         <Retour />
         <Texte couleur="texteSecondaire" style={styles.introuvable}>
-          {"Ce logement n'existe plus ou a été retiré."}
+          {chargement ? "Chargement du logement…" : "Ce logement n'existe plus ou a été retiré."}
         </Texte>
       </Ecran>
     );
@@ -51,14 +59,32 @@ export function EcranPaiement() {
   const operateur = operateursPaiement.find((o) => o.code === codeOperateur); // Ligne choisie
 
   const payer = () =>
-    void handleSubmit(() => {
-      // Données valides : paiement simulé, puis retour aux onglets, sur Visites
-      Alert.alert(
-        "Paiement simulé", // Titre de la fenêtre
-        `${montant} via ${operateur ? operateur.nom : "Mobile Money"}. Votre demande de visite est envoyée au bailleur.`, // Résumé
-        [{ text: "OK", onPress: () => router.dismissTo("/visites") }], // Ferme Paiement et Formulaire, affiche l'onglet Visites
-      ); // Fin de l'alerte
-    })(); // Le vrai paiement arrive à la séance 8
+    void handleSubmit((valeurs) => {
+      // Données valides : la visite est écrite sur le serveur, puis on revient aux onglets, sur Visites
+      if (!date || !creneau) {
+        // Ouvert sans passer par le Formulaire (lien profond) : il manque la date et le créneau
+        router.replace({ pathname: "/demande/[id]", params: { id: logement.id } });
+        return;
+      }
+      demande.mutate(
+        {
+          logementId: logement.id,
+          date,
+          creneau,
+          message: message ?? "",
+          operateur: valeurs.operateur,
+          numero: valeurs.numero,
+        },
+        {
+          onSuccess: () =>
+            Alert.alert(
+              "Demande envoyée", // Titre de la fenêtre
+              `Caution de ${montant} payée via ${operateur ? operateur.nom : "Mobile Money"} (démonstration). Le bailleur va confirmer votre visite.`, // Résumé
+              [{ text: "OK", onPress: () => router.dismissTo("/visites") }], // Ferme Paiement et Formulaire, affiche l'onglet Visites
+            ),
+        },
+      );
+    })(); // Le vrai paiement Mobile Money arrive à la séance 8
 
   return (
     // En-tête fixe, contenu qui défile, bouton fixe en bas
@@ -115,8 +141,14 @@ export function EcranPaiement() {
           </View>
         </ScrollView>
         <View style={styles.bas} /* Bouton fixe, dans la zone du pouce */>
+          {demande.error ? ( // Message seulement en cas d'échec, juste au-dessus du bouton
+            <Texte variante="legende" couleur="erreur" style={styles.erreur}>
+              {messageErreur(demande.error)}
+            </Texte>
+          ) : null}
           <Bouton
-            libelle={`Confirmer le paiement (${montant})`} // Le montant est rappelé sur le bouton
+            libelle={demande.isPending ? "Envoi de la demande…" : `Confirmer le paiement (${montant})`} // Le montant est rappelé sur le bouton
+            etat={demande.isPending ? "desactive" : "normal"} // Pas de double demande pendant l'envoi
             icone="checkmark-circle-outline" // Coche de la maquette
             positionIcone="debut" // Avant le libellé
             onPress={payer} // Valide le formulaire avant de continuer
@@ -142,4 +174,5 @@ const styles = StyleSheet.create({
   }, // Fin de l'encart
   bas: { paddingTop: espacements.s, paddingBottom: espacements.m }, // Air au-dessus de la zone de sécurité
   introuvable: { paddingTop: espacements.m }, // Air sous l'en-tête
+  erreur: { paddingBottom: espacements.s }, // Écart entre le message et le bouton
 }); // Fin des styles

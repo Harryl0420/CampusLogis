@@ -7,35 +7,29 @@ import { Lien } from "@/composants/Lien"; // Lien « Modifier »
 import { SelecteurTheme } from "@/composants/SelecteurTheme"; // Auto, Clair, Sombre directement sur la ligne
 import { Statistique } from "@/composants/Statistique"; // Colonne de la carte des chiffres, partagée avec l'étudiant
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
-import { useCompteBailleur } from "@/hooks/useCompteBailleur"; // Nom et numéros partagés avec l'espace étudiant
 import { couleursFixes } from "@/theme/couleursFixes"; // Couleur de l'avatar factice
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Mode et couleurs actifs
 import { avecOpacite } from "@/utils/couleurs"; // Rouge transparent du bouton Déconnexion
-import { lireProfilBailleur } from "../depot"; // Chiffres du bailleur
+import { formaterTelephone } from "@/utils/formaterTelephone"; // "690112233" devient "6 90 11 22 33"
+import { initiales } from "@/utils/initiales"; // « M. Emmanuel K. » donne « EK »
+import { useCompte, useDeconnexion } from "../hooks/useCompte"; // Compte lu sur le serveur et déconnexion
+import { useDemandes } from "../hooks/useDemandes"; // Demandes reçues
 import { useBiens } from "../hooks/useBiens"; // Nombre de biens et de logements occupés
-
-// Calcule les initiales de l'avatar : « M. Emmanuel K. » donne « EK »
-function initialesDe(nom: string): string {
-  return nom
-    .replace(/^(M\.|Mme|Mlle)\s+/, "") // Sans la civilité
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((mot) => mot.charAt(0).toUpperCase())
-    .join("");
-}
 
 // Profil du bailleur : même modèle que celui de l'étudiant, avec ses informations et le badge « vérifié »
 export function EcranProfilBailleur() {
   const { mode, palette } = useTheme(); // Mode actif et palette
   const router = useRouter(); // Objet de navigation
-  const compte = useCompteBailleur(); // Nom et numéros
-  const profil = lireProfilBailleur(); // Chiffres de confiance
+  const { compte } = useCompte(); // Nom, numéros et « vérifié », lus dans la table profils (null pendant le chargement)
+  const deconnexion = useDeconnexion(); // mutate pour se déconnecter
+  const nom = compte ? compte.nom : " "; // Nom affiché
+  const verifie = compte ? compte.verifie : false; // Coche posée par l'équipe CampusLogis dans la base
+  const { demandes } = useDemandes(); // Demandes de visite reçues
   const { total, occupes } = useBiens(); // Biens
   const sombre = mode === "sombre"; // Vrai en mode sombre
-  const whatsappDifferent = compte.whatsapp.replace(/\s/g, "") !== compte.telephone.replace(/\s/g, ""); // Deux numéros différents ?
+  const whatsappDifferent = compte ? compte.whatsapp !== compte.telephone : false; // Deux numéros différents ?
   return (
     // Seul le bord haut est protégé : la barre d'onglets gère le bas
     <Ecran bords={["top"]}>
@@ -43,19 +37,19 @@ export function EcranProfilBailleur() {
         <View style={styles.identite} /* Avatar, nom et badge, centrés */>
           <View style={[styles.avatar, { borderColor: palette.teinte }]}>
             <Texte variante="titre" style={styles.initiales}>
-              {initialesDe(compte.nom)}
+              {initiales(nom)}
             </Texte>
-            {profil.verifie ? (
+            {verifie ? (
               <View style={[styles.coche, { backgroundColor: palette.primaire, borderColor: palette.fond }]}>
                 <Ionicons name="checkmark" size={14} color={palette.surPrimaire} />
               </View>
             ) : null}
           </View>
-          <Texte variante="sousTitre">{compte.nom}</Texte>
+          <Texte variante="sousTitre">{nom}</Texte>
           <View style={[styles.badge, { backgroundColor: palette.teinte, borderColor: palette.primaire }]}>
             <Ionicons name="business-outline" size={14} color={palette.primaire} />
             <Texte variante="legende" couleur="primaire" style={styles.gras}>
-              {profil.verifie ? "Bailleur à Douala • Profil vérifié" : "Bailleur à Douala"}
+              {verifie ? "Bailleur à Douala • Profil vérifié" : "Bailleur à Douala"}
             </Texte>
           </View>
         </View>
@@ -65,7 +59,11 @@ export function EcranProfilBailleur() {
         >
           <Statistique valeur={String(total)} libelle="Biens" />
           <Statistique valeur={`${occupes}/${total}`} libelle="Occupés" />
-          <Statistique valeur={`${profil.satisfaction}%`} libelle="Satisfaits" />
+          <Statistique
+            valeur={String(demandes.length)}
+            libelle="Demandes"
+            onPress={() => router.navigate("/bailleur/visites")}
+          />
         </View>
 
         <View style={styles.section} /* Titre de section et lien « Modifier » */>
@@ -85,13 +83,13 @@ export function EcranProfilBailleur() {
           <LigneParametre
             icone="call-outline"
             libelle="Numéro d'appel"
-            valeur={compte.telephone} // Celui de l'inscription : bouton « Contacter » des étudiants
+            valeur={compte ? formaterTelephone(compte.telephone) : ""} // Celui de l'inscription : bouton « Contacter » des étudiants
             onPress={() => router.push("/bailleur/profil/informations")}
           />
           <LigneParametre
             icone="logo-whatsapp"
             libelle="WhatsApp"
-            valeur={whatsappDifferent ? compte.whatsapp : "Même numéro"} // Bouton « WhatsApp » des étudiants
+            valeur={compte && whatsappDifferent ? formaterTelephone(compte.whatsapp) : "Même numéro"} // Bouton « WhatsApp » des étudiants
             onPress={() => router.push("/bailleur/profil/informations")}
           />
           <LigneParametre
@@ -126,17 +124,20 @@ export function EcranProfilBailleur() {
           </View>
           <View style={styles.extensible}>
             <Texte variante="legende" style={styles.gras}>
-              {`Bailleur certifié • Réponse ${profil.delaiReponse}`}
+              {verifie ? "Bailleur certifié CampusLogis" : "Vérification en cours"}
             </Texte>
             <Texte variante="legende" couleur="texteSecondaire">
-              Vos logements portent la coche de confiance CampusLogis.
+              {verifie
+                ? "Votre profil porte la coche de confiance CampusLogis."
+                : "L'équipe CampusLogis vérifie votre identité et vos logements."}
             </Texte>
           </View>
         </View>
 
         <Pressable
           accessibilityRole="button" // Annoncé comme un bouton
-          onPress={() => router.replace("/")} // L'authentification remplace l'espace bailleur : Retour ne ramène pas ici
+          onPress={() => deconnexion.mutate()} // Session fermée : le layout racine affiche l'écran Bienvenue
+          disabled={deconnexion.isPending} // Pas de double toucher
           style={({ pressed }) => [
             styles.deconnexion,
             { backgroundColor: avecOpacite(palette.erreur, 0.1), borderColor: avecOpacite(palette.erreur, 0.4) },

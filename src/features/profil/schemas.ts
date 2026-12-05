@@ -1,10 +1,8 @@
 import { z } from "zod"; // Bibliothèque de validation
-import { champTelephone } from "@/utils/validation"; // Règle partagée du numéro de téléphone
 
 // Schéma de l'écran « Informations du compte »
 export const schemaInformations = z.object({
   nom: z.string().trim().min(2, "Entrez votre nom complet"), // Au moins deux caractères
-  telephone: champTelephone, // 9 chiffres commençant par 6
   email: z
     .string()
     .trim()

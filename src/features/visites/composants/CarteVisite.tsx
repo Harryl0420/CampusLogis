@@ -6,24 +6,26 @@ import { Lien } from "@/composants/Lien"; // « Déposer dossier → »
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
-import { useCompteBailleur } from "@/hooks/useCompteBailleur"; // Numéros d'appel et WhatsApp choisis par le bailleur
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
-import { nettoyerTelephone } from "@/utils/validation"; // « 6 90 11 22 33 » devient « 690112233 »
 import { ouvrirCarte } from "@/utils/ouvrirCarte"; // Itinéraire dans l'application de cartes
 import type { Visite } from "../types"; // Type de la fonctionnalité
 
 // Carte d'une visite de l'écran 10 : photo, logement, date, statut, et actions si la visite est confirmée
 export function CarteVisite({ visite }: { visite: Visite }) {
   const { palette } = useTheme(); // Palette claire ou sombre
-  const bailleur = useCompteBailleur(); // Le numéro d'inscription du bailleur, et son numéro WhatsApp
   const confirmee = visite.statut === "Confirmée"; // Les actions n'existent que pour une visite confirmée
   const effectuee = visite.statut === "Effectuée"; // Visite passée
+  const refusee = visite.statut === "Refusée"; // Créneau refusé par le bailleur
   return (
     // Cadre surface
     <View style={[styles.carte, { backgroundColor: palette.surface, borderColor: palette.bordure }]}>
       <View style={styles.rangee} /* Photo à gauche, textes à droite */>
         <View style={[styles.photo, { backgroundColor: visite.couleurPhoto }]}>
-          <Image source={visite.photo} style={styles.image} accessibilityIgnoresInvertColors />
+          {
+            visite.photo ? (
+              <Image source={visite.photo} style={styles.image} accessibilityIgnoresInvertColors />
+            ) : null /* Sans photo : la couleur du logement */
+          }
         </View>
         <View style={styles.textes}>
           <Texte variante="libelle" numberOfLines={1}>
@@ -47,7 +49,7 @@ export function CarteVisite({ visite }: { visite: Visite }) {
             <Badge
               libelle={visite.statut} // « En attente », « Confirmée », « Effectuée »
               icone={confirmee ? "checkmark-circle" : undefined} // Coche pour une visite confirmée
-              ton={effectuee ? "neutre" : "teinte"} // Gris pour une visite passée
+              ton={effectuee || refusee ? "neutre" : "teinte"} // Gris pour une visite passée ou refusée
             />
             {effectuee ? (
               <Lien
@@ -82,7 +84,7 @@ export function CarteVisite({ visite }: { visite: Visite }) {
               icone="call-outline"
               positionIcone="debut"
               accessibilityLabel="Contacter le bailleur par appel"
-              onPress={() => void Linking.openURL(`tel:+237${nettoyerTelephone(bailleur.telephone)}`)} // Appel direct au numéro d'inscription du bailleur
+              onPress={() => void Linking.openURL(`tel:+237${visite.telephoneBailleur}`)} // Appel direct au numéro d'inscription du bailleur
             />
           </View>
           <View style={styles.extensible}>
@@ -94,7 +96,7 @@ export function CarteVisite({ visite }: { visite: Visite }) {
               accessibilityLabel="Écrire au bailleur sur WhatsApp"
               onPress={() =>
                 void Linking.openURL(
-                  `https://wa.me/237${nettoyerTelephone(bailleur.whatsapp)}?text=${encodeURIComponent(`Bonjour, je vous écris pour ma visite de « ${visite.logement} ».`)}`,
+                  `https://wa.me/237${visite.whatsappBailleur}?text=${encodeURIComponent(`Bonjour, je vous écris pour ma visite de « ${visite.logement} ».`)}`,
                 )
               } // Ouvre la conversation WhatsApp avec le bailleur, avec un premier message
             />

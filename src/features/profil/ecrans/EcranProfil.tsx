@@ -12,15 +12,24 @@ import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Mode et couleurs actifs
 import { avecOpacite } from "@/utils/couleurs"; // Rouge transparent du bouton Déconnexion
+import { initiales } from "@/utils/initiales"; // « Aïcha Diallo » donne « AD »
+import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
 import { AlerteNouveautes } from "../composants/AlerteNouveautes"; // Carte « Alerte Nouveautés Campus »
 import { langues } from "../constantes"; // Libellés des langues
-import { reglageLangue, reglageUtilisateur } from "../reglages"; // Réglages partagés avec les sous-écrans
+import { useDeconnexion, useProfil } from "../hooks/useProfil"; // Profil lu sur le serveur et déconnexion
+import { reglageLangue } from "../reglages"; // Langue choisie, partagée avec le sous-écran
 
 // Écran 8. Profil : avatar, nom, badge, chiffres, paramètres, garantie, puis déconnexion
 export function EcranProfil() {
   const { mode, palette } = useTheme(); // Mode actif (clair ou sombre) et palette
   const router = useRouter(); // Objet de navigation
-  const utilisateur = reglageUtilisateur.useValeur(); // Utilisateur partagé : il change après « Informations du compte »
+  const { profil, nombreVisites, erreur } = useProfil(); // Profil lu dans la table profils, ou null pendant le chargement
+  const deconnexion = useDeconnexion(); // mutate pour se déconnecter
+  const champsRemplis = profil
+    ? [profil.nom, profil.telephone, profil.email, profil.etablissement].filter(Boolean).length
+    : 0; // Champs du dossier remplis
+  const dossier = Math.round((champsRemplis / 4) * 100); // Pourcentage du dossier complété
+  const anneeInscription = profil ? new Date(profil.creeLe).getFullYear() : null; // Année de création du compte
   const codeLangue = reglageLangue.useValeur(); // Langue choisie : « fr » ou « en » (hook appelé une seule fois, jamais dans une boucle)
   const langue = langues.find((l) => l.valeur === codeLangue); // Libellé de la langue choisie
   const sombre = mode === "sombre"; // Vrai en mode sombre
@@ -31,14 +40,18 @@ export function EcranProfil() {
         <View style={styles.identite} /* Avatar, nom et badge, centrés */>
           <View style={[styles.avatar, { borderColor: palette.teinte }]} /* Avatar de 88 dp */>
             <Texte variante="titre" style={styles.initiales}>
-              {utilisateur.initiales}
+              {profil ? initiales(profil.nom) : ""}
             </Texte>
           </View>
-          <Texte variante="sousTitre">{utilisateur.nom}</Texte>
+          <Texte variante="sousTitre">{profil ? profil.nom : " "}</Texte>
           <View style={[styles.badge, { backgroundColor: palette.teinte, borderColor: palette.primaire }]}>
             <Ionicons name="school-outline" size={14} color={palette.primaire} />
             <Texte variante="legende" couleur="primaire" style={styles.gras}>
-              {utilisateur.statut /* Seul un bailleur peut avoir un profil vérifié */}
+              {
+                profil?.etablissement
+                  ? `Étudiant · ${profil.etablissement}`
+                  : "Étudiant" /* Seul un bailleur peut avoir un profil vérifié */
+              }
             </Texte>
           </View>
         </View>
@@ -47,17 +60,20 @@ export function EcranProfil() {
           style={[styles.carte, styles.chiffres, { backgroundColor: palette.surface, borderColor: palette.bordure }]}
         >
           <Statistique
-            valeur={String(utilisateur.statistiques.visites)}
+            valeur={String(nombreVisites)}
             libelle="Visites"
             onPress={() => router.navigate("/visites")} // Passe à l'onglet Visites
           />
-          <Statistique
-            valeur={String(utilisateur.statistiques.favoris)}
-            libelle="Favoris"
-            onPress={() => router.navigate("/favoris")} // Passe à l'onglet Favoris
-          />
-          <Statistique valeur={`${utilisateur.statistiques.dossier}%`} libelle="Dossier" />
+          <Statistique valeur={`${dossier}%`} libelle="Dossier" />
+          <Statistique valeur={anneeInscription ? String(anneeInscription) : "—"} libelle="Membre depuis" />
         </View>
+        {
+          erreur ? (
+            <Texte variante="legende" couleur="erreur">
+              {messageErreur(erreur)}
+            </Texte>
+          ) : null /* Échec du chargement du profil */
+        }
 
         <View style={styles.section} /* Titre de section et lien « Modifier » */>
           <Texte variante="legende" couleur="texteSecondaire" style={styles.surTitre}>
@@ -119,7 +135,8 @@ export function EcranProfil() {
 
         <Pressable
           accessibilityRole="button" // Annoncé comme un bouton
-          onPress={() => router.replace("/")} // L'authentification remplace les onglets : Retour ne ramène pas au profil
+          onPress={() => deconnexion.mutate()} // Session fermée : le layout racine affiche l'écran Bienvenue
+          disabled={deconnexion.isPending} // Pas de double toucher
           style={({ pressed }) => [
             styles.deconnexion,
             { backgroundColor: avecOpacite(palette.erreur, 0.1), borderColor: avecOpacite(palette.erreur, 0.4) },
@@ -152,7 +169,7 @@ const styles = StyleSheet.create({
   }, // Fin de l'avatar
   initiales: { color: couleursFixes.texteSurPhoto }, // Initiales en blanc
   badge: {
-    // Pilule « Étudiante à Douala • Profil vérifié »
+    // Pilule « Étudiant · établissement »
     flexDirection: "row", // Icône puis texte
     alignItems: "center", // Centrés verticalement
     gap: espacements.xs, // Écart xs
