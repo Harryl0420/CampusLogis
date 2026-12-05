@@ -255,3 +255,16 @@ drop policy if exists "Bailleurs suppriment leurs photos" on storage.objects;
 create policy "Bailleurs suppriment leurs photos" on storage.objects
   for delete to authenticated
   using (bucket_id = 'photos-logements' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- 13. Exercice 3 : un étudiant lit aussi le logement d'une de ses visites, même devenu occupé
+-- Elle s'ajoute à « Lire les logements » : une ligne est visible dès qu'au moins une politique l'accepte
+drop policy if exists "Lire les logements de ses visites" on public.logements;
+create policy "Lire les logements de ses visites" on public.logements
+  for select to authenticated
+  using (
+    exists (
+      select 1 from public.visites
+      where visites.logement_id = logements.id
+        and visites.etudiant_id = (select auth.uid())
+    )
+  );
