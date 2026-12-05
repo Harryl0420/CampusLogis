@@ -116,7 +116,8 @@ export async function listerLogementsParIds(ids: readonly string[]): Promise<Log
   const { data, error } = await supabase
     .from("logements")
     .select(COLONNES)
-    .in("id", [...ids]);
+    .in("id", [...ids])
+    .eq("libre", true); // Seulement les libres, même si une visite donne aussi accès à un logement occupé
   if (error) throw error;
   return ((data ?? []) as LigneLogement[]).map(versLogement);
 }
