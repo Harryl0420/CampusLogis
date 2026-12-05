@@ -8,4 +8,5 @@ export const reglageNotifications = creerReglage<Notifications>({
   reponses: true,
   rappels: true,
   offres: false,
+  demandes: true,
 }); // Interrupteurs de départ

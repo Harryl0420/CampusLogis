@@ -1,4 +1,5 @@
 import type { NomIcone } from "@/composants/icones"; // Type des noms d'icônes
+import type { Role } from "@/services/session"; // « etudiant » ou « bailleur »
 import type { Langue, Notifications } from "./types"; // Types de la fonctionnalité
 
 // Textes fixes du Profil : ce ne sont pas des données du serveur
@@ -7,25 +8,47 @@ export const langues: { valeur: Langue; libelle: string; detail: string; icone: 
   { valeur: "en", libelle: "English", detail: "Traduction complète à la séance 8", icone: "globe-outline" },
 ]; // Les langues proposées
 
-export const libellesNotifications: { cle: keyof Notifications; libelle: string; detail: string; icone: NomIcone }[] = [
+export const libellesNotifications: {
+  cle: keyof Notifications;
+  libelle: string;
+  detail: string;
+  icone: NomIcone;
+  pour: Role | "tous"; // Rôle qui voit cet interrupteur
+}[] = [
   {
     cle: "nouveautes",
     libelle: "Alerte Nouveautés Campus",
     detail: "Un studio se libère près de votre fac",
     icone: "notifications-outline",
+    pour: "etudiant",
   },
   {
     cle: "reponses",
     libelle: "Réponses des bailleurs",
     detail: "Confirmation ou refus d'une visite",
     icone: "chatbubble-outline",
+    pour: "etudiant",
   },
-  { cle: "rappels", libelle: "Rappels de visite", detail: "La veille du rendez-vous", icone: "calendar-outline" },
+  {
+    cle: "demandes",
+    libelle: "Nouvelles demandes de visite",
+    detail: "Un étudiant veut visiter un de vos logements",
+    icone: "mail-unread-outline",
+    pour: "bailleur",
+  },
+  {
+    cle: "rappels",
+    libelle: "Rappels de visite",
+    detail: "La veille du rendez-vous",
+    icone: "calendar-outline",
+    pour: "tous",
+  },
   {
     cle: "offres",
     libelle: "Offres et actualités",
     detail: "Nouveaux services CampusLogis",
     icone: "megaphone-outline",
+    pour: "tous",
   },
 ]; // Les interrupteurs de l'écran Notifications
 

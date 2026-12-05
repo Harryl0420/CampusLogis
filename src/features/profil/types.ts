@@ -18,4 +18,5 @@ export type Notifications = {
   reponses: boolean; // Réponses des bailleurs
   rappels: boolean; // Rappel la veille d'une visite
   offres: boolean; // Offres et actualités CampusLogis
+  demandes: boolean; // Nouvelles demandes de visite, pour le bailleur
 }; // Fin du type Notifications
