@@ -12,6 +12,7 @@ export type Visite = {
   date: string; // « Vendredi 15 décembre », déjà mise en forme
   creneau: string; // « 14:00 - 15:30 »
   statut: StatutVisite; // Réponse du bailleur
+  passee: boolean; // Vrai si la date de la visite est déjà passée
   mention: string; // Texte à droite du statut : « Réponse sous 24h », « Demain », « Déposer dossier »
   photo: ImageSourcePropType | null; // Première photo du logement, ou null
   couleurPhoto: string; // Couleur affichée sans photo ou pendant le chargement

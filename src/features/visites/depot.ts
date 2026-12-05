@@ -36,6 +36,7 @@ function versVisite(ligne: LigneVisite): Visite {
     date: formaterDateCourte(ligne.date_visite),
     creneau: ligne.creneau,
     statut: ligne.statut,
+    passee: joursAvant(ligne.date_visite) < 0, // Date avant aujourd'hui
     mention: mentionDe(ligne.statut, ligne.date_visite),
     photo: premierePhoto ? { uri: premierePhoto } : null,
     couleurPhoto: ligne.logement_info?.couleur_photo ?? "#F4C7D6",

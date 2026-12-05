@@ -46,7 +46,7 @@ export function EcranDemandeVisite() {
     // Appelée seulement si tous les champs respectent le schéma : le parcours continue vers le Paiement
     router.push({
       pathname: "/paiement/[id]", // Écran 7. Paiement
-      params: { id: logement.id, date: valeurs.date, creneau: valeurs.creneau }, // L'identifiant, plus la date et le créneau choisis
+      params: { id: logement.id, date: valeurs.date, creneau: valeurs.creneau, message: valeurs.message }, // L'identifiant, la date, le créneau et le message
     }); // Le montant sera retrouvé dans les données à partir de l'identifiant
   }; // Fin d'envoyer
 

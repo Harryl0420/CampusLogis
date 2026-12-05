@@ -14,8 +14,8 @@ export function useVisites() {
     enabled: Boolean(id), // Pas de requête sans utilisateur connecté
   });
   const visites = requete.data ?? []; // Liste vide pendant le chargement
-  const aVenir = visites.filter((v) => v.statut === "En attente" || v.statut === "Confirmée"); // Demandes en cours
-  const historique = visites.filter((v) => v.statut === "Effectuée" || v.statut === "Refusée"); // Terminées
+  const aVenir = visites.filter((v) => (v.statut === "En attente" || v.statut === "Confirmée") && !v.passee); // Visites encore devant soi
+  const historique = visites.filter((v) => v.statut === "Effectuée" || v.statut === "Refusée" || v.passee); // Terminées, refusées, ou dont la date est passée
   const resultats = filtre === "aVenir" ? aVenir : filtre === "historique" ? historique : visites; // Liste affichée
   return {
     filtre,

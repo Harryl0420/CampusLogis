@@ -1,5 +1,7 @@
 import { supabase } from "@/services/supabase"; // Client Supabase
+import { versDateIso } from "@/utils/dates"; // « 25/12/2026 » devient « 2026-12-25 »
 import { initiales } from "@/utils/initiales"; // « M. Emmanuel K. » donne « EK »
+import { nettoyerTelephone } from "@/utils/validation"; // Retire les espaces et l'indicatif +237
 import { distanceProche, TAILLE_PAGE } from "./constantes"; // Seuil du filtre « < 1 km » et taille d'une page
 import type { Equipement, Logement, TypeLogement } from "./types"; // Types de la fonctionnalité
 
@@ -117,4 +119,27 @@ export async function listerLogementsParIds(ids: readonly string[]): Promise<Log
     .in("id", [...ids]);
   if (error) throw error;
   return ((data ?? []) as LigneLogement[]).map(versLogement);
+}
+
+export type NouvelleVisite = {
+  // Ce que l'étudiant envoie : jamais le montant, ni le bailleur, ni le statut (le trigger les fixe)
+  logementId: string; // Logement visité
+  date: string; // « 25/12/2026 », saisie dans le Formulaire
+  creneau: string; // Créneau choisi dans le Formulaire
+  message: string; // Message au bailleur, facultatif
+  operateur: "mtn" | "orange"; // Moyen de paiement choisi
+  numero: string; // Numéro débité, tel qu'il a été saisi
+}; // Fin du type
+
+export async function demanderVisite(visite: NouvelleVisite): Promise<void> {
+  // Crée la visite dans la table visites ; le trigger completer_visite calcule la caution et copie le titre, le bailleur et l'étudiant
+  const { error } = await supabase.from("visites").insert({
+    logement_id: visite.logementId,
+    date_visite: versDateIso(visite.date), // Format de la base : 2026-12-25
+    creneau: visite.creneau,
+    message: visite.message.trim(),
+    operateur: visite.operateur,
+    numero_debit: nettoyerTelephone(visite.numero).replace(/\D/g, ""), // Numéro sans espaces ni indicatif
+  });
+  if (error) throw error; // Refus (logement occupé entre-temps, réseau...) : l'écran affiche le message
 }

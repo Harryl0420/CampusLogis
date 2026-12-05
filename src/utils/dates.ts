@@ -47,3 +47,9 @@ export function joursAvant(iso: string): number {
   const aujourdhui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()).getTime(); // Minuit aujourd'hui
   return Math.round((cible - aujourdhui) / 86400000); // 86 400 000 ms = un jour
 }
+
+// « 25/12/2026 » (saisie du Formulaire) devient « 2026-12-25 » (format des dates de la base)
+export function versDateIso(texte: string): string {
+  const [j, m, a] = texte.split("/"); // Jour, mois, année
+  return `${a}-${m.padStart(2, "0")}-${j.padStart(2, "0")}`; // Année-mois-jour, sur deux chiffres
+}
