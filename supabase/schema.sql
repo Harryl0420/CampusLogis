@@ -268,3 +268,5 @@ create policy "Lire les logements de ses visites" on public.logements
         and visites.etudiant_id = (select auth.uid())
     )
   );
+
+  update storage.buckets set public = true where id = 'photos-logements';
