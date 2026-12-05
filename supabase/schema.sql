@@ -200,3 +200,58 @@ grant select, insert on public.logements to authenticated;
 grant update (titre, description, type, quartier, prix, wifi, compteur, securite, meuble, forage, libre) on public.logements to authenticated;
 grant select, insert on public.visites to authenticated;
 grant update (statut) on public.visites to authenticated;
+
+-- CampusLogis, étape 5 : compléments du script de l'étape 1 (le bloc peut être relancé sans erreur)
+
+-- 10. Visites : nom et numéro de l'étudiant, copiés par la base (le bailleur ne peut pas lire les profils des étudiants)
+alter table public.visites add column if not exists etudiant_nom text not null default '';
+alter table public.visites add column if not exists etudiant_telephone text not null default '';
+
+create or replace function public.completer_visite()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  select l.titre, l.bailleur_id, l.arrhes
+    into new.logement, new.bailleur_id, new.montant
+    from public.logements l
+    where l.id = new.logement_id and l.libre;
+  if not found then
+    raise exception 'Logement introuvable ou occupé : %', new.logement_id;
+  end if;
+  select p.nom, p.telephone
+    into new.etudiant_nom, new.etudiant_telephone
+    from public.profils p
+    where p.id = auth.uid(); -- L'étudiant qui demande la visite
+  new.etudiant_id := auth.uid();
+  new.statut := 'En attente';
+  return new;
+end;
+$$;
+
+-- 11. Photos des logements : leurs adresses dans Supabase Storage
+alter table public.logements add column if not exists photos text[] not null default '{}';
+grant update (photos) on public.logements to authenticated;
+
+-- 12. Stockage des photos : un dossier par bailleur, lisible par tous grâce à l'adresse publique
+insert into storage.buckets (id, name, public)
+values ('photos-logements', 'photos-logements', true)
+on conflict (id) do nothing;
+
+drop policy if exists "Bailleurs envoient leurs photos" on storage.objects;
+create policy "Bailleurs envoient leurs photos" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'photos-logements'
+    and (storage.foldername(name))[1] = (select auth.uid())::text -- Seulement dans son propre dossier
+    and exists (
+      select 1 from public.profils
+      where profils.id = (select auth.uid()) and profils.type_utilisateur = 'bailleur'
+    )
+  );
+
+drop policy if exists "Bailleurs suppriment leurs photos" on storage.objects;
+create policy "Bailleurs suppriment leurs photos" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'photos-logements' and (storage.foldername(name))[1] = (select auth.uid())::text);

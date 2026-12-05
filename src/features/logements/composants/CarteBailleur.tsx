@@ -1,29 +1,23 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
-import { Image, StyleSheet, View } from "react-native"; // Image, conteneur et outils
+import { Linking, StyleSheet, View } from "react-native"; // Liens externes, conteneur et outils
+import { Bouton } from "@/composants/Bouton"; // Boutons Appeler et WhatsApp
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
-import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
 import type { Bailleur } from "../types"; // Type du bailleur
 
-// Carte du bailleur : avatar certifié, nom, mention « certifié », délai de réponse et satisfaction
+// Carte du bailleur, sur le Détail : avatar, nom, coche « certifié » posée par l'équipe, puis les deux moyens de le joindre
 export function CarteBailleur({ bailleur }: { bailleur: Bailleur }) {
-  // bailleur : propriétaire du logement
   const { palette } = useTheme(); // Palette claire ou sombre
   return (
-    // Deux rangées : identité, puis statistiques
+    // Deux rangées : identité, puis contacts
     <View style={[styles.carte, { backgroundColor: palette.surface, borderColor: palette.bordure }]}>
       <View style={styles.identite} /* Avatar à gauche, nom à droite */>
         <View /* Avatar et sa coche */>
           <View style={[styles.avatar, { backgroundColor: palette.teinte }]} /* Cercle de 56 dp */>
-            {bailleur.photo ? ( // La photo si elle existe...
-              <Image source={bailleur.photo} style={styles.image} accessibilityIgnoresInvertColors />
-            ) : (
-              // ...sinon les initiales
-              <Texte variante="sousTitre" couleur="primaire">
-                {bailleur.initiales}
-              </Texte>
-            )}
+            <Texte variante="sousTitre" couleur="primaire">
+              {bailleur.initiales}
+            </Texte>
           </View>
           {bailleur.certifie ? ( // Coche rose en bas à droite de l'avatar
             <View style={[styles.coche, { backgroundColor: palette.primaire, borderColor: palette.surface }]}>
@@ -40,29 +34,35 @@ export function CarteBailleur({ bailleur }: { bailleur: Bailleur }) {
                 Bailleur certifié CampusLogis
               </Texte>
             </View>
-          ) : null}
+          ) : (
+            <Texte variante="legende" couleur="texteSecondaire">
+              Bailleur
+            </Texte>
+          )}
         </View>
       </View>
-      <View style={styles.statistiques} /* Délai à gauche, satisfaction à droite */>
-        <View style={styles.ligne}>
-          <Ionicons name="time-outline" size={16} color={palette.texteSecondaire} />
-          <Texte variante="legende" couleur="texteSecondaire">
-            {"Délai de réponse : "}
-            <Texte variante="legende" style={styles.gras}>
-              {bailleur.delaiReponse}
-            </Texte>
-          </Texte>
+      {bailleur.telephone ? (
+        <View style={styles.contacts} /* Appel direct et WhatsApp */>
+          <View style={styles.moitie}>
+            <Bouton
+              libelle="Appeler"
+              type="secondaire"
+              icone="call-outline"
+              positionIcone="debut"
+              onPress={() => void Linking.openURL(`tel:+237${bailleur.telephone}`)} // Numéro d'inscription du bailleur
+            />
+          </View>
+          <View style={styles.moitie}>
+            <Bouton
+              libelle="WhatsApp"
+              type="secondaire"
+              icone="logo-whatsapp"
+              positionIcone="debut"
+              onPress={() => void Linking.openURL(`https://wa.me/237${bailleur.whatsapp}`)} // Numéro WhatsApp choisi par le bailleur
+            />
+          </View>
         </View>
-        <View style={styles.ligne}>
-          <Ionicons name="thumbs-up-outline" size={16} color={palette.texteSecondaire} />
-          <Texte variante="legende" couleur="texteSecondaire">
-            <Texte variante="legende" style={styles.gras}>
-              {`${bailleur.satisfaction}%`}
-            </Texte>
-            {" satisfait"}
-          </Texte>
-        </View>
-      </View>
+      ) : null}
     </View>
   ); // Fin du rendu
 }
@@ -76,11 +76,9 @@ const styles = StyleSheet.create({
     width: tailleTactileMin + espacements.s, // 56 dp
     height: tailleTactileMin + espacements.s, // 56 dp
     borderRadius: rayons.pilule, // Cercle
-    overflow: "hidden", // La photo reste dans le cercle
     alignItems: "center", // Initiales centrées
     justifyContent: "center", // Initiales centrées
   }, // Fin de l'avatar
-  image: { ...StyleSheet.absoluteFill }, // La photo remplit le cercle
   coche: {
     // Pastille de 20 dp
     position: "absolute", // Posée sur l'avatar
@@ -94,7 +92,7 @@ const styles = StyleSheet.create({
     justifyContent: "center", // Coche centrée
   }, // Fin de la coche
   extensible: { flex: 1, gap: espacements.xs }, // Nom et mention
-  statistiques: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: espacements.s }, // Aux deux bouts
   ligne: { flexDirection: "row", alignItems: "center", gap: espacements.xs }, // Icône puis texte
-  gras: { fontFamily: polices["700"] }, // Valeur en gras
+  contacts: { flexDirection: "row", gap: espacements.s }, // Deux boutons côte à côte
+  moitie: { flex: 1 }, // Chaque bouton prend la moitié
 }); // Fin des styles

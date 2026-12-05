@@ -14,13 +14,12 @@ export type Equipement = {
 }; // Fin du type Equipement
 
 export type Bailleur = {
-  // Carte du bailleur, sur le Détail
+  // Carte du bailleur, sur le Détail : lue dans la table profils
   nom: string; // « M. Emmanuel K. »
-  initiales: string; // Affichées tant qu'il n'y a pas de photo
-  photo?: ImageSourcePropType; // Photo du bailleur, facultative
-  certifie: boolean; // « Bailleur certifié CampusLogis »
-  delaiReponse: string; // « < 1h »
-  satisfaction: number; // Pourcentage de locataires satisfaits
+  initiales: string; // Affichées dans l'avatar
+  certifie: boolean; // Profil vérifié par l'équipe CampusLogis
+  telephone: string; // Numéro d'inscription : bouton « Appeler »
+  whatsapp: string; // Numéro WhatsApp : bouton « WhatsApp »
 }; // Fin du type Bailleur
 
 export type Logement = {

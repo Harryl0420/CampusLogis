@@ -1,11 +1,13 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
-import { Alert, FlatList, StyleSheet, View } from "react-native"; // Fenêtre système, liste défilante, conteneur et outils
+import { ActivityIndicator, Alert, FlatList, StyleSheet, View } from "react-native"; // Roue de chargement, fenêtre système, liste défilante, conteneur et outils
+import { Bouton } from "@/composants/Bouton"; // Bouton « Réessayer »
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Lien } from "@/composants/Lien"; // Liens « Détails » et « Carte »
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
+import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
 import { ouvrirCarte } from "@/utils/ouvrirCarte"; // Carte dans l'application du téléphone
 import { CarteLogement } from "../composants/CarteLogement"; // Carte d'un logement, commune avec les Favoris
 import { BarreRecherche } from "../composants/BarreRecherche"; // Barre de recherche de la maquette
@@ -83,7 +85,13 @@ export function EcranAccueil() {
     type,
     typeSuivant,
     resultats,
-  } = useLogements(); // Toute la logique est dans le hook, qui lit les données par le dépôt
+    chargement,
+    erreur,
+    chargerLaSuite,
+    chargementSuite,
+    actualiser,
+    actualisation,
+  } = useLogements(); // Toute la logique est dans le hook, qui lit les logements sur Supabase page par page
   return (
     // Seul le bord haut est protégé : en bas, la barre d'onglets gère la zone de sécurité
     <Ecran bords={["top"]}>
@@ -104,11 +112,29 @@ export function EcranAccueil() {
         ListHeaderComponent={EnTeteListe} // Carte « Baux sécurisés » et titre de section
         ItemSeparatorComponent={Separateur} // Écart m entre deux cartes
         ListEmptyComponent={
-          // État vide : aucun dessin dans la maquette, le code le prévoit
-          <Texte couleur="texteSecondaire" style={styles.vide}>
-            Aucun logement ne correspond à votre recherche.
-          </Texte>
+          // Ce qui s'affiche quand il n'y a aucune carte : chargement, erreur, ou aucun logement
+          chargement ? (
+            <ActivityIndicator color={palette.primaire} style={styles.vide} /* Premier chargement */ />
+          ) : erreur ? (
+            <View style={styles.erreur}>
+              <Texte couleur="erreur" style={styles.centre}>
+                {messageErreur(erreur)}
+              </Texte>
+              <Bouton libelle="Réessayer" type="secondaire" onPress={actualiser} /* Relance la requête */ />
+            </View>
+          ) : (
+            <Texte couleur="texteSecondaire" style={styles.vide}>
+              Aucun logement ne correspond à votre recherche.
+            </Texte>
+          )
         }
+        ListFooterComponent={
+          chargementSuite ? <ActivityIndicator color={palette.primaire} style={styles.suite} /> : undefined
+        } // Roue pendant le chargement de la page suivante
+        onEndReached={chargerLaSuite} // Approche du bas : on demande la page suivante
+        onEndReachedThreshold={0.5} // « Approche » : à moins d'une demi-hauteur d'écran de la fin
+        refreshing={actualisation} // Roue du geste « tirer pour actualiser »
+        onRefresh={actualiser} // Tirer la liste vers le bas la recharge
         contentContainerStyle={styles.liste} // Marges de la liste
         showsVerticalScrollIndicator={false} // Pas de barre de défilement visible
         keyboardShouldPersistTaps="handled" // Un toucher fonctionne même clavier ouvert
@@ -172,4 +198,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   }, // Pastille à droite du prix
   vide: { textAlign: "center", paddingVertical: espacements.xl }, // Message centré, avec de l'air
+  erreur: { gap: espacements.m, paddingVertical: espacements.xl }, // Message d'erreur et bouton Réessayer
+  centre: { textAlign: "center" }, // Texte centré
+  suite: { paddingVertical: espacements.m }, // Roue sous la dernière carte
 }); // Fin des styles

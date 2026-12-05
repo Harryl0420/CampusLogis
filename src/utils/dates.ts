@@ -30,3 +30,20 @@ export function formaterDateLongue(texte: string): string {
   if (!date) return texte; // Rien à mettre en forme
   return `${jours[date.getDay()]} ${date.getDate()} ${mois[date.getMonth()]} ${date.getFullYear()}`; // Jour, numéro, mois, année
 }
+
+// Date du serveur « 2026-12-15 » vers « Mardi 15 décembre » (sans l'année : les visites sont proches)
+export function formaterDateCourte(iso: string): string {
+  const [a, m, j] = iso.slice(0, 10).split("-").map(Number); // Année, mois, jour
+  const date = new Date(a, m - 1, j); // Date locale, sans décalage horaire
+  if (Number.isNaN(date.getTime())) return iso; // Format inattendu : affiché tel quel
+  return `${jours[date.getDay()]} ${date.getDate()} ${mois[date.getMonth()]}`; // Jour, numéro, mois
+}
+
+// Nombre de jours entre aujourd'hui et une date du serveur : 0 aujourd'hui, 1 demain, -1 hier
+export function joursAvant(iso: string): number {
+  const [a, m, j] = iso.slice(0, 10).split("-").map(Number); // Année, mois, jour
+  const cible = new Date(a, m - 1, j).getTime(); // Minuit du jour de la visite
+  const maintenant = new Date(); // Aujourd'hui
+  const aujourdhui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()).getTime(); // Minuit aujourd'hui
+  return Math.round((cible - aujourdhui) / 86400000); // 86 400 000 ms = un jour
+}

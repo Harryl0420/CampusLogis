@@ -14,7 +14,7 @@ import { useFavoris } from "../hooks/useFavoris"; // Logements aimés, fournis p
 export function EcranFavoris() {
   const { palette } = useTheme(); // Palette claire ou sombre
   const router = useRouter(); // Objet de navigation
-  const { favoris } = useFavoris(); // Liste partagée : le cœur du Détail l'alimente
+  const { favoris, chargement } = useFavoris(); // Logements aimés, lus sur le serveur ; le cœur du Détail les alimente
   return (
     // Seul le bord haut est protégé : en bas, la barre d'onglets gère la zone de sécurité
     <Ecran bords={["top"]}>
@@ -41,7 +41,9 @@ export function EcranFavoris() {
           <View style={styles.vide}>
             <Ionicons name="heart-outline" size={56} color={palette.texteSecondaire} />
             <Texte couleur="texteSecondaire" style={styles.centre}>
-              Touchez le cœur sur le détail d’un logement pour le retrouver ici.
+              {chargement
+                ? "Chargement de vos favoris…"
+                : "Touchez le cœur sur le détail d’un logement pour le retrouver ici."}
             </Texte>
           </View>
         }

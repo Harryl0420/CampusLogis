@@ -6,7 +6,7 @@ import { useFonts } from "expo-font"; // Hook de chargement des polices
 import { Stack, useRouter, useSegments } from "expo-router"; // Pile d'écrans, navigation et adresse actuelle
 import * as SplashScreen from "expo-splash-screen"; // Écran de démarrage
 import { StatusBar } from "expo-status-bar"; // Barre d'état du téléphone
-import { useEffect } from "react"; // Effet de bord
+import { useEffect, useRef } from "react"; // Effet de bord, et valeur gardée d'un affichage à l'autre
 import { clientRequetes } from "@/services/requetes"; // Le cache des données du serveur
 import { roleDe, suivreSession, useSession } from "@/services/session"; // Session partagée, rôle et abonnement à ses changements
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
@@ -28,12 +28,28 @@ export default function RacineLayout() {
   const groupe: string | undefined = segments[0]; // Premier morceau : le groupe ou le dossier affiché
 
   useEffect(() => suivreSession(), []); // Abonnement aux changements de session au montage ; la fonction renvoyée l'arrête au démontage
+  const dernierUtilisateur = useRef<string | null>(null); // Identifiant du dernier utilisateur vu : détecte une nouvelle connexion
+  const accueilAOuvrir = useRef(false); // Vrai juste après une connexion : il faudra ouvrir l'accueil du rôle
   useEffect(() => {
-    // Après une connexion ou une inscription, l'adresse « / » (Bienvenue) n'existe plus : on ouvre l'accueil du rôle
-    if (!sessionPrete || !session) return; // Rien à faire sans session
-    const espaceEtudiant = groupe === "(onglets)" || groupe === "demande" || groupe === "paiement"; // Écrans de l'étudiant
-    if (role === "etudiant" && !espaceEtudiant) router.replace("/accueil"); // Étudiant hors de son espace : Accueil
-    if (role === "bailleur" && groupe !== "bailleur") router.replace("/bailleur/tableau-de-bord"); // Bailleur hors de son espace : tableau de bord
+    // À chaque connexion, on ouvre l'accueil du rôle, et pas le dernier onglet affiché avant la déconnexion
+    if (!sessionPrete) return; // La session enregistrée n'a pas encore été relue
+    const id = session ? session.user.id : null; // Utilisateur connecté, ou null
+    if (id !== null && id !== dernierUtilisateur.current) accueilAOuvrir.current = true; // Quelqu'un vient de se connecter
+    dernierUtilisateur.current = id; // On s'en souvient pour la prochaine fois
+    if (!session || !role) {
+      accueilAOuvrir.current = false; // Personne de connecté : rien à ouvrir
+      return;
+    }
+    const accueil = role === "bailleur" ? "/bailleur/tableau-de-bord" : "/accueil"; // Accueil du rôle
+    const dansSonEspace =
+      role === "bailleur"
+        ? groupe === "bailleur"
+        : groupe === "(onglets)" || groupe === "demande" || groupe === "paiement"; // L'espace du rôle est-il affiché ?
+    if (!dansSonEspace || accueilAOuvrir.current) {
+      // Hors de son espace (adresse « / »), ou juste après la connexion
+      accueilAOuvrir.current = false; // Une seule redirection par connexion
+      setTimeout(() => router.replace(accueil), 0); // Au tour suivant : la barre d'onglets est alors prête à recevoir la navigation
+    }
   }, [sessionPrete, session, role, groupe, router]); // Se relance à chaque changement de session ou d'adresse
 
   useEffect(() => {

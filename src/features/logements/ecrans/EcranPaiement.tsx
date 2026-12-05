@@ -25,7 +25,7 @@ export function EcranPaiement() {
   const router = useRouter(); // Objet de navigation
   const { palette } = useTheme(); // Palette claire ou sombre
   const { id, date, creneau } = useLocalSearchParams<{ id: string; date?: string; creneau?: string }>(); // /paiement/l1?date=...&creneau=...
-  const logement = useLogement(id); // Le montant vient des données, jamais de l'écran précédent
+  const { logement, chargement } = useLogement(id); // La caution vient du serveur, jamais de l'écran précédent
   const { control, handleSubmit } = useForm({
     // Le formulaire et ses outils
     resolver: zodResolver(schemaPaiement), // Validation par le schéma Zod
@@ -40,7 +40,7 @@ export function EcranPaiement() {
       <Ecran>
         <Retour />
         <Texte couleur="texteSecondaire" style={styles.introuvable}>
-          {"Ce logement n'existe plus ou a été retiré."}
+          {chargement ? "Chargement du logement…" : "Ce logement n'existe plus ou a été retiré."}
         </Texte>
       </Ecran>
     );

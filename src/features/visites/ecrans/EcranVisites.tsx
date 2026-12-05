@@ -6,6 +6,7 @@ import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
+import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
 import { avecOpacite } from "@/utils/couleurs"; // Rose transparent du conseil
 import { CarteVisite } from "../composants/CarteVisite"; // Carte d'une visite
 import { FiltresVisites } from "../composants/FiltresVisites"; // Pastilles de filtre
@@ -14,12 +15,14 @@ import { useVisites } from "../hooks/useVisites"; // Liste, filtre et compteurs
 // Écran 10. Visites : titre, filtres, cartes des visites, puis le conseil CampusLogis
 export function EcranVisites() {
   const { palette } = useTheme(); // Palette claire ou sombre
-  const { filtre, setFiltre, resultats, total, prevues } = useVisites(); // Toute la logique est dans le hook
+  const { filtre, setFiltre, resultats, total, prevues, chargement, erreur, actualiser, actualisation } = useVisites(); // Visites lues sur Supabase
   return (
     // Seul le bord haut est protégé : en bas, la barre d'onglets gère la zone de sécurité
     <Ecran bords={["top"]}>
       <FlatList
         data={resultats} // Visites du filtre choisi
+        refreshing={actualisation} // Roue du geste « tirer pour actualiser »
+        onRefresh={actualiser} // Tirer la liste vers le bas la recharge (pour voir la réponse du bailleur)
         keyExtractor={(visite) => visite.id} // Clé unique : l'identifiant
         contentContainerStyle={styles.liste} // Marges de la liste
         showsVerticalScrollIndicator={false} // Pas de barre de défilement visible
@@ -39,8 +42,12 @@ export function EcranVisites() {
         }
         ListEmptyComponent={
           // État vide d'un filtre
-          <Texte couleur="texteSecondaire" style={styles.vide}>
-            Aucune visite dans cette liste.
+          <Texte couleur={erreur ? "erreur" : "texteSecondaire"} style={styles.vide}>
+            {chargement
+              ? "Chargement de vos visites…"
+              : erreur
+                ? messageErreur(erreur)
+                : "Aucune visite dans cette liste. Réservez une visite depuis le détail d'un logement."}
           </Texte>
         }
         renderItem={({ item }) => <CarteVisite visite={item} />}
