@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"; // Requête paginée : les pages s'ajoutent les unes aux autres
 import { useState } from "react"; // État local
+import { useValeurDifferee } from "@/hooks/useValeurDifferee"; // Recherche envoyée après 400 ms sans frappe
 import { TAILLE_PAGE, typesLogement } from "../constantes"; // Taille d'une page et ordre du filtre « Type »
 import { listerLogements } from "../depot"; // Accès aux données
 import type { TypeLogement } from "../types"; // Types de la fonctionnalité
@@ -10,7 +11,8 @@ export function useLogements() {
   const [triParPrix, setTriParPrix] = useState(false); // Filtre « Prix »
   const [procheSeulement, setProcheSeulement] = useState(false); // Filtre « < 1 km »
   const [type, setType] = useState<TypeLogement | null>(null); // Filtre « Type », aucun au départ
-  const filtres = { recherche: recherche.trim(), type, procheSeulement, triParPrix }; // Ce que l'on envoie au serveur
+  const rechercheDifferee = useValeurDifferee(recherche.trim(), 400); // Le texte n'est retenu qu'après 400 ms sans nouvelle lettre
+  const filtres = { recherche: rechercheDifferee, type, procheSeulement, triParPrix }; // Ce que l'on envoie au serveur
 
   const requete = useInfiniteQuery({
     // TanStack Query gère le chargement, le cache, les erreurs et les pages
