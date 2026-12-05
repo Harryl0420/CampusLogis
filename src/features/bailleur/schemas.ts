@@ -19,6 +19,10 @@ export const schemaBien = z.object({
     meuble: z.boolean(), // Meublé
     forage: z.boolean(), // Forage continu
   }), // Les cinq équipements prédéfinis
+  photos: z
+    .array(z.string()) // Adresses des photos : locales (pas encore envoyées) ou déjà en ligne
+    .min(1, "Ajoutez au moins une photo du logement") // Les étudiants doivent voir le logement
+    .max(6, "6 photos au maximum"), // Même limite que le sélecteur
 }); // Fin du schéma
 
 export type ValeursBien = z.infer<typeof schemaBien>; // Type déduit du schéma

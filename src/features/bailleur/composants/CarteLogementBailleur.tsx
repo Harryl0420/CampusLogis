@@ -30,8 +30,12 @@ export function CarteLogementBailleur({ logement, actions }: Props) {
     <View style={[styles.carte, { backgroundColor: palette.surface, borderColor: palette.bordure }]}>
       <View style={styles.rangee} /* Photo à gauche, textes à droite */>
         <View style={[styles.photo, { backgroundColor: logement.couleurPhoto }]}>
-          {logement.photo ? (
-            <Image source={logement.photo} style={styles.image} accessibilityIgnoresInvertColors />
+          {logement.photos[0] ? (
+            <Image
+              source={{ uri: logement.photos[0] }}
+              style={styles.image}
+              accessibilityIgnoresInvertColors /* Photo de couverture */
+            />
           ) : (
             <Ionicons name="image-outline" size={28} color={palette.texteSecondaire} /* En attendant la photo */ />
           )}

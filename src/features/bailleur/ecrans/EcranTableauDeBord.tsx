@@ -11,7 +11,6 @@ import { useState } from "react"; // État local : liste repliée ou dépliée
 import { formaterMontantCourt } from "@/utils/formaterMontantCourt"; // 450000 devient « 450k FCFA »
 import { CarteChiffre } from "../composants/CarteChiffre"; // Cartes de chiffres
 import { CarteLogementBailleur } from "../composants/CarteLogementBailleur"; // Carte d'un logement publié
-import { lireProfilBailleur } from "../depot"; // Accès aux données
 import { useDemandes } from "../hooks/useDemandes"; // Demandes de visite partagées
 import { useBiens } from "../hooks/useBiens"; // Biens partagés avec « Mes biens »
 
@@ -19,9 +18,8 @@ import { useBiens } from "../hooks/useBiens"; // Biens partagés avec « Mes bie
 export function EcranTableauDeBord() {
   const { palette } = useTheme(); // Palette claire ou sombre
   const router = useRouter(); // Objet de navigation
-  const profil = lireProfilBailleur(); // Revenus du mois
   const { enAttente, nouvelles } = useDemandes(); // Demandes à valider et nouvelles du jour
-  const { biens, occupes, total } = useBiens(); // Biens et nombre de logements occupés
+  const { biens, occupes, total, revenus } = useBiens(); // Biens lus sur Supabase, logements occupés et loyers
   const [toutVoir, setToutVoir] = useState(false); // Deux logements au départ, comme la maquette
   const visibles = toutVoir ? biens : biens.slice(0, 2); // Liste affichée
   const premiere = enAttente[0]; // Demande la plus urgente, citée dans la carte
@@ -68,7 +66,7 @@ export function EcranTableauDeBord() {
           />
           <CarteChiffre
             icone="cash-outline"
-            valeur={formaterMontantCourt(profil.revenusMois)}
+            valeur={formaterMontantCourt(revenus)} // Somme des loyers des logements occupés
             libelle="Revenus"
             enAvant
           />
@@ -86,7 +84,7 @@ export function EcranTableauDeBord() {
                 {`${enAttente.length} demande${enAttente.length > 1 ? "s" : ""} de visite à valider`}
               </Texte>
               <Texte variante="legende" couleur="texteSecondaire">
-                {`Pour le ${premiere.logement} avant ${premiere.echeance}.`}
+                {`${premiere.etudiant} pour « ${premiere.logement} », le ${premiere.date}.`}
               </Texte>
             </View>
             <Lien libelle="Voir" onPress={ouvrirDemandes} />

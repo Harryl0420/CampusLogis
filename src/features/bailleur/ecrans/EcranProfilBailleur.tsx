@@ -14,8 +14,8 @@ import { useTheme } from "@/theme/useTheme"; // Mode et couleurs actifs
 import { avecOpacite } from "@/utils/couleurs"; // Rouge transparent du bouton Déconnexion
 import { formaterTelephone } from "@/utils/formaterTelephone"; // "690112233" devient "6 90 11 22 33"
 import { initiales } from "@/utils/initiales"; // « M. Emmanuel K. » donne « EK »
-import { lireProfilBailleur } from "../depot"; // Chiffres du bailleur
 import { useCompte, useDeconnexion } from "../hooks/useCompte"; // Compte lu sur le serveur et déconnexion
+import { useDemandes } from "../hooks/useDemandes"; // Demandes reçues
 import { useBiens } from "../hooks/useBiens"; // Nombre de biens et de logements occupés
 
 // Profil du bailleur : même modèle que celui de l'étudiant, avec ses informations et le badge « vérifié »
@@ -26,7 +26,7 @@ export function EcranProfilBailleur() {
   const deconnexion = useDeconnexion(); // mutate pour se déconnecter
   const nom = compte ? compte.nom : " "; // Nom affiché
   const verifie = compte ? compte.verifie : false; // Coche posée par l'équipe CampusLogis dans la base
-  const profil = lireProfilBailleur(); // Chiffres de confiance
+  const { demandes } = useDemandes(); // Demandes de visite reçues
   const { total, occupes } = useBiens(); // Biens
   const sombre = mode === "sombre"; // Vrai en mode sombre
   const whatsappDifferent = compte ? compte.whatsapp !== compte.telephone : false; // Deux numéros différents ?
@@ -59,7 +59,11 @@ export function EcranProfilBailleur() {
         >
           <Statistique valeur={String(total)} libelle="Biens" />
           <Statistique valeur={`${occupes}/${total}`} libelle="Occupés" />
-          <Statistique valeur={`${profil.satisfaction}%`} libelle="Satisfaits" />
+          <Statistique
+            valeur={String(demandes.length)}
+            libelle="Demandes"
+            onPress={() => router.navigate("/bailleur/visites")}
+          />
         </View>
 
         <View style={styles.section} /* Titre de section et lien « Modifier » */>
@@ -120,10 +124,12 @@ export function EcranProfilBailleur() {
           </View>
           <View style={styles.extensible}>
             <Texte variante="legende" style={styles.gras}>
-              {`Bailleur certifié • Réponse ${profil.delaiReponse}`}
+              {verifie ? "Bailleur certifié CampusLogis" : "Vérification en cours"}
             </Texte>
             <Texte variante="legende" couleur="texteSecondaire">
-              Vos logements portent la coche de confiance CampusLogis.
+              {verifie
+                ? "Votre profil porte la coche de confiance CampusLogis."
+                : "L'équipe CampusLogis vérifie votre identité et vos logements."}
             </Texte>
           </View>
         </View>

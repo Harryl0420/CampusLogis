@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
 import { Linking, StyleSheet, View } from "react-native"; // Liens externes, conteneur et outils
 import { Badge } from "@/composants/Badge"; // Statut de la demande
-import { Bouton } from "@/composants/Bouton"; // Accepter, Refuser, Appeler
+import { Bouton } from "@/composants/Bouton"; // Confirmer, Refuser, Appeler, Effectuée
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
@@ -10,7 +10,7 @@ import type { Demande, StatutDemande } from "../types"; // Types de la fonctionn
 type Props = {
   // Props de la carte
   demande: Demande; // La demande reçue
-  surReponse: (statut: StatutDemande) => void; // Accepter ou refuser
+  surReponse: (statut: StatutDemande) => void; // Confirmer, refuser ou marquer comme effectuée
 }; // Fin des props
 
 // Carte d'une demande de visite reçue : étudiant, logement, date, puis les boutons de réponse
@@ -29,8 +29,8 @@ export function CarteDemande({ demande, surReponse }: Props) {
         </View>
         <Badge
           libelle={demande.statut}
-          icone={demande.statut === "Acceptée" ? "checkmark-circle" : undefined}
-          ton={demande.statut === "Refusée" ? "neutre" : "teinte"}
+          icone={demande.statut === "Confirmée" ? "checkmark-circle" : undefined}
+          ton={demande.statut === "Refusée" || demande.statut === "Effectuée" ? "neutre" : "teinte"}
         />
       </View>
       <View style={styles.ligne}>
@@ -43,17 +43,34 @@ export function CarteDemande({ demande, surReponse }: Props) {
             <Bouton libelle="Refuser" type="secondaire" onPress={() => surReponse("Refusée")} />
           </View>
           <View style={styles.extensible}>
-            <Bouton libelle="Accepter" icone="checkmark" positionIcone="debut" onPress={() => surReponse("Acceptée")} />
+            <Bouton
+              libelle="Confirmer"
+              icone="checkmark"
+              positionIcone="debut"
+              onPress={() => surReponse("Confirmée")}
+            />
           </View>
         </View>
-      ) : demande.statut === "Acceptée" ? (
-        <Bouton
-          libelle="Appeler l'étudiant"
-          type="secondaire"
-          icone="call-outline"
-          positionIcone="debut"
-          onPress={() => void Linking.openURL(`tel:${demande.telephone}`)} // Ouvre l'appel
-        />
+      ) : demande.statut === "Confirmée" ? (
+        <View style={styles.actions} /* Joindre l'étudiant, puis noter la visite comme faite */>
+          <View style={styles.extensible}>
+            <Bouton
+              libelle="Appeler"
+              type="secondaire"
+              icone="call-outline"
+              positionIcone="debut"
+              onPress={() => void Linking.openURL(`tel:+237${demande.telephone}`)} // Numéro d'inscription de l'étudiant
+            />
+          </View>
+          <View style={styles.extensible}>
+            <Bouton
+              libelle="Effectuée"
+              icone="checkmark-done"
+              positionIcone="debut"
+              onPress={() => surReponse("Effectuée")} // L'étudiant verra « Déposer dossier »
+            />
+          </View>
+        </View>
       ) : null}
     </View>
   ); // Fin du rendu

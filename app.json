@@ -34,7 +34,14 @@
         }
       ],
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CampusLogis utilise vos photos pour illustrer vos logements.",
+          "cameraPermission": "CampusLogis utilise l'appareil photo pour photographier vos logements."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
