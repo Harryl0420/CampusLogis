@@ -4,6 +4,7 @@ import { BandeauReseau } from "@/composants/BandeauReseau"; // Bandeau hors lign
 import { Bouton } from "@/composants/Bouton"; // « Ajouter un nouveau logement »
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
+import { useFileAttente } from "@/services/fileAttente"; // Nombre de publications en attente d'envoi (séance 6)
 import { useEnLigne } from "@/services/reseau"; // État du réseau (séance 6)
 import { espacements } from "@/theme/tokens"; // Mesures de la maquette
 import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
@@ -33,6 +34,7 @@ export function EcranMesBiens() {
   const { biens, occupes, total, basculerStatut, chargement, horsLigne, erreur, actualiser, actualisation } =
     useBiens(); // Biens lus sur Supabase
   const enLigne = useEnLigne(); // Vrai si le téléphone est connecté (séance 6)
+  const enAttente = useFileAttente((etat) => etat.enAttente); // Logements publiés hors ligne, pas encore envoyés
   return (
     // Seul le bord haut est protégé : la barre d'onglets gère le bas
     <Ecran bords={["top"]}>
@@ -46,7 +48,7 @@ export function EcranMesBiens() {
         ItemSeparatorComponent={() => <View style={styles.separateur} />} // Écart entre deux cartes
         ListHeaderComponent={
           <View style={styles.entete}>
-            <BandeauReseau enLigne={enLigne} /* Absent en ligne */ />
+            <BandeauReseau enLigne={enLigne} enAttente={enAttente} /* Absent quand tout va bien */ />
             <Texte variante="titre">Mes biens</Texte>
             <Texte couleur="texteSecondaire">{`${total} logement${total > 1 ? "s" : ""} • ${occupes} occupé${occupes > 1 ? "s" : ""}`}</Texte>
             <Bouton

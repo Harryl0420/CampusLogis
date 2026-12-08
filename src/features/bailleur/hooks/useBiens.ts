@@ -8,18 +8,19 @@ export function useBiens() {
   const id = useSession((etat) => etat.utilisateur?.id) ?? ""; // Bailleur connecté
   const cache = useQueryClient(); // Le cache de TanStack Query
   const requete = useQuery({
-    queryKey: ["biens", id], // Clé du cache : les biens de ce bailleur
+    queryKey: ["logements", "bailleur", id], // Clé du cache : les biens de ce bailleur ; la racine est le nom de la table (séance 6)
     queryFn: () => listerBiens(id),
     enabled: Boolean(id),
   });
   const rafraichir = () => {
-    // Après une écriture : on relit les biens du bailleur et les listes des étudiants
-    void cache.invalidateQueries({ queryKey: ["biens", id] });
+    // Après une écriture : toutes les clés qui commencent par "logements" (biens du bailleur et listes des étudiants)
     void cache.invalidateQueries({ queryKey: ["logements"] });
   };
   const publication = useMutation({
-    mutationFn: (valeurs: ValeursBien) => publierBien(id, valeurs),
-    onSuccess: rafraichir,
+    mutationFn: (valeurs: ValeursBien) => publierBien(id, valeurs), // "publie" ou "en_attente"
+    onSuccess: (resultat) => {
+      if (resultat === "publie") rafraichir(); // Une publication en attente sera rafraîchie par la file d'attente, après son envoi
+    },
   });
   const modification = useMutation({
     mutationFn: ({ bienId, valeurs }: { bienId: string; valeurs: ValeursBien }) => modifierBien(id, bienId, valeurs),

@@ -80,7 +80,18 @@ function FormulaireBien({ bien }: { bien: LogementBailleur | undefined }) {
     void handleSubmit((valeurs) => {
       // Données valides : envoi des photos, puis écriture du logement dans Supabase
       if (bien) modification.mutate({ bienId: bien.id, valeurs }, { onSuccess: apresEnvoi });
-      else publication.mutate(valeurs, { onSuccess: apresEnvoi });
+      else
+        publication.mutate(valeurs, {
+          onSuccess: (resultat) =>
+            // resultat : "publie" ou "en_attente" (séance 6)
+            resultat === "publie"
+              ? apresEnvoi()
+              : Alert.alert(
+                  "Logement enregistré",
+                  `${valeurs.titre} sera publié automatiquement dès le retour du réseau.`, // Hors ligne : rien n'est perdu
+                  [{ text: "OK", onPress: () => router.back() }],
+                ),
+        });
     })();
 
   return (

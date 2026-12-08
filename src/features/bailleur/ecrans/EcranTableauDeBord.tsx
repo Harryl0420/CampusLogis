@@ -5,6 +5,7 @@ import { BandeauReseau } from "@/composants/BandeauReseau"; // Bandeau hors lign
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Lien } from "@/composants/Lien"; // « Voir », « Tout voir »
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
+import { useFileAttente } from "@/services/fileAttente"; // Nombre de publications en attente d'envoi (séance 6)
 import { useEnLigne } from "@/services/reseau"; // État du réseau (séance 6)
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
@@ -23,6 +24,7 @@ export function EcranTableauDeBord() {
   const { enAttente, nouvelles } = useDemandes(); // Demandes à valider et nouvelles du jour
   const { biens, occupes, total, revenus } = useBiens(); // Biens lus sur Supabase, logements occupés et loyers
   const enLigne = useEnLigne(); // Vrai si le téléphone est connecté (séance 6)
+  const publicationsEnAttente = useFileAttente((etat) => etat.enAttente); // Logements publiés hors ligne, pas encore envoyés
   const [toutVoir, setToutVoir] = useState(false); // Deux logements au départ, comme la maquette
   const visibles = toutVoir ? biens : biens.slice(0, 2); // Liste affichée
   const premiere = enAttente[0]; // Demande la plus urgente, citée dans la carte
@@ -32,7 +34,10 @@ export function EcranTableauDeBord() {
     // Seul le bord haut est protégé : la barre d'onglets gère le bas
     <Ecran bords={["top"]}>
       <ScrollView contentContainerStyle={styles.contenu} showsVerticalScrollIndicator={false}>
-        <BandeauReseau enLigne={enLigne} /* Absent en ligne : le tableau de bord est alors identique */ />
+        <BandeauReseau
+          enLigne={enLigne}
+          enAttente={publicationsEnAttente} /* Absent quand tout va bien : le tableau de bord est alors identique */
+        />
         <View style={styles.entete} /* Pastille et titre à gauche, cloche à droite */>
           <View style={styles.titres}>
             <View style={[styles.espace, { backgroundColor: palette.teinte, borderColor: palette.primaire }]}>

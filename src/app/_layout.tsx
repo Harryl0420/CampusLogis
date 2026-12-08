@@ -7,6 +7,7 @@ import { Stack, useRouter, useSegments } from "expo-router"; // Pile d'écrans, 
 import * as SplashScreen from "expo-splash-screen"; // Écran de démarrage
 import { StatusBar } from "expo-status-bar"; // Barre d'état du téléphone
 import { useEffect, useRef } from "react"; // Effet de bord, et valeur gardée d'un affichage à l'autre
+import { demarrerSynchronisation } from "@/services/fileAttente"; // Envoi automatique des actions faites hors ligne (séance 6)
 import { clientRequetes, persisteur, UNE_JOURNEE } from "@/services/requetes"; // Le cache des données du serveur et son persisteur
 import { roleDe, suivreSession, useSession } from "@/services/session"; // Session partagée, rôle et abonnement à ses changements
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
@@ -28,6 +29,7 @@ export default function RacineLayout() {
   const groupe: string | undefined = segments[0]; // Premier morceau : le groupe ou le dossier affiché
 
   useEffect(() => suivreSession(), []); // Abonnement aux changements de session au montage ; la fonction renvoyée l'arrête au démontage
+  useEffect(() => demarrerSynchronisation(), []); // La file d'attente part au lancement, au retour du réseau et à chaque connexion (séance 6)
   const dernierUtilisateur = useRef<string | null>(null); // Identifiant du dernier utilisateur vu : détecte une nouvelle connexion
   const accueilAOuvrir = useRef(false); // Vrai juste après une connexion : il faudra ouvrir l'accueil du rôle
   useEffect(() => {
