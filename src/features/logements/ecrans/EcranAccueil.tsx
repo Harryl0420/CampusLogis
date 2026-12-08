@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
-import { ActivityIndicator, Alert, FlatList, StyleSheet, View } from "react-native"; // Roue de chargement, fenêtre système, liste défilante, conteneur et outils
+import { FlashList } from "@shopify/flash-list"; // Liste qui recycle ses cellules (séance 6)
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native"; // Roue de chargement, fenêtre système, conteneur et outils
 import { Bouton } from "@/composants/Bouton"; // Bouton « Réessayer »
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Lien } from "@/composants/Lien"; // Liens « Détails » et « Carte »
@@ -106,7 +107,7 @@ export function EcranAccueil() {
           surType={typeSuivant} // Toucher du filtre « Type »
         />
       </View>
-      <FlatList
+      <FlashList // Mêmes props que FlatList : les cartes qui sortent de l'écran sont réutilisées au lieu d'être recréées (séance 6)
         data={resultats} // Liste calculée par le hook
         keyExtractor={(logement) => logement.id} // Clé unique : l'identifiant, jamais l'index
         ListHeaderComponent={EnTeteListe} // Carte « Baux sécurisés » et titre de section
