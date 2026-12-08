@@ -18,7 +18,9 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["android.permission.RECORD_AUDIO"],
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
       "package": "com.harrylkenmeugne.CampusLogis"
     },
     "web": {
@@ -43,7 +45,9 @@
           "photosPermission": "CampusLogis utilise vos photos pour illustrer vos logements.",
           "cameraPermission": "CampusLogis utilise l'appareil photo pour photographier vos logements."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
