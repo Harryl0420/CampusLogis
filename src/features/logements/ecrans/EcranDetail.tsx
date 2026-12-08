@@ -57,7 +57,7 @@ export function EcranDetail() {
         <View
           style={[styles.photo, { backgroundColor: logement.couleurPhoto }]} /* Grande photo, sur toute la largeur */
         >
-          <Carrousel photos={logement.photos} indicateur="compteur" />
+          <Carrousel photos={logement.photos} couleur={logement.couleurPhoto} indicateur="compteur" />
           <View style={styles.surPhoto} pointerEvents="box-none" /* Boutons et badge posés sur la photo */>
             <View style={styles.ligneHaut} pointerEvents="box-none">
               <BoutonRond icone="arrow-back" accessibilityLabel="Retour" onPress={retour} />

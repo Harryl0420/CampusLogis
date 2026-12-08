@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"; // Type d'un élément à afficher
-import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from "react-native"; // Image, zone touchable, conteneur et outils
+import { Pressable, StyleSheet, View } from "react-native"; // Zone touchable, conteneur et outils
 import { Carrousel } from "./Carrousel"; // Plusieurs photos qui défilent
+import { Photo } from "./Photo"; // Photo avec cache, ou couleur du logement (séance 6)
 import { Texte } from "./Texte"; // Texte au style de la maquette
 import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
@@ -12,8 +13,8 @@ type Props = {
   titre: string; // Calque « Titre »
   info: string; // Calque « Info » : le prix
   detailInfo?: string; // Petit texte après l'info, comme « / mois »
-  photo?: ImageSourcePropType; // Calque « Photo » : une seule image
-  photos?: readonly ImageSourcePropType[]; // Plusieurs images : elles défilent en carrousel
+  photo?: string; // Calque « Photo » : adresse d'une seule photo (séance 6)
+  photos?: readonly string[]; // Adresses de plusieurs photos : elles défilent en carrousel (séance 6)
   couleurPhoto?: string; // Couleur de remplacement, comme le rectangle coloré de la maquette
   hauteurPhoto?: number; // Hauteur de la photo verticale, 80 dp par défaut
   surPhoto?: ReactNode; // Éléments posés sur la photo : badge, cœur
@@ -57,13 +58,9 @@ export function Carte({
           style={[stylePhoto, { backgroundColor: couleurPhoto }]} /* Calque Photo, coloré tant que l'image charge */
         >
           {photos && photos.length > 0 ? ( // Plusieurs photos : carrousel
-            <Carrousel photos={photos} />
+            <Carrousel photos={photos} couleur={couleurPhoto} />
           ) : photo ? ( // Une seule photo
-            <Image
-              source={photo}
-              style={styles.image}
-              accessibilityIgnoresInvertColors /* La photo garde ses couleurs */
-            />
+            <Photo uri={photo} couleur={couleurPhoto} style={styles.image} />
           ) : null}
           {surPhoto ? ( // Éléments posés par-dessus la photo
             <View

@@ -1,5 +1,4 @@
 // Les types de données de la fonctionnalité « logements »
-import type { ImageSourcePropType } from "react-native"; // Type d'une image
 import type { NomIcone } from "@/composants/icones"; // Type des noms d'icônes
 
 export type TypeLogement = "Studio" | "Chambre" | "Colocation"; // Valeurs du filtre « Type »
@@ -40,7 +39,7 @@ export type Logement = {
   note: number; // Note sur 5
   verifie: boolean; // Logement visité et validé par l'équipe campus : coche à côté de la note
   badge: BadgeLogement | null; // Badge sur la photo, ou aucun
-  photos: readonly ImageSourcePropType[]; // Photos du carrousel
+  photos: readonly string[]; // Adresses des photos du carrousel, dans Supabase Storage (séance 6)
   couleurPhoto: string; // Couleur affichée pendant le chargement des photos
   equipements: readonly Equipement[]; // Pastilles du Détail
   bailleur: Bailleur; // Propriétaire du logement

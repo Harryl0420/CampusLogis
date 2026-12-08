@@ -1,14 +1,13 @@
 import { useState } from "react"; // État local
 import {
   FlatList, // Liste défilante, ici horizontale
-  Image, // Photo
   StyleSheet, // Outils de style
   View, // Conteneur
-  type ImageSourcePropType, // Type d'une image
   type LayoutChangeEvent, // Événement de mesure
   type NativeScrollEvent, // Événement de défilement
   type NativeSyntheticEvent, // Enveloppe des événements natifs
 } from "react-native";
+import { Photo } from "./Photo"; // Photo avec cache, ou couleur du logement (séance 6)
 import { Texte } from "./Texte"; // Texte au style de la maquette
 import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
@@ -18,12 +17,13 @@ export type IndicateurCarrousel = "points" | "compteur"; // Points (Accueil) ou 
 
 type Props = {
   // Props du carrousel
-  photos: readonly ImageSourcePropType[]; // Photos à faire défiler
+  photos: readonly string[]; // Adresses des photos à faire défiler (séance 6)
+  couleur: string; // Couleur du logement, visible pendant le chargement (séance 6)
   indicateur?: IndicateurCarrousel; // Points par défaut
 }; // Fin des props
 
 // Carrousel de photos : on fait glisser le doigt pour passer d'une photo à l'autre. Il remplit son parent.
-export function Carrousel({ photos, indicateur = "points" }: Props) {
+export function Carrousel({ photos, couleur, indicateur = "points" }: Props) {
   const { mode, palette } = useTheme(); // Mode et couleurs actifs
   const [taille, setTaille] = useState({ largeur: 0, hauteur: 0 }); // Taille mesurée du cadre
   const [index, setIndex] = useState(0); // Photo affichée
@@ -48,11 +48,7 @@ export function Carrousel({ photos, indicateur = "points" }: Props) {
           keyExtractor={(_, position) => String(position)} // Liste fixe, jamais réordonnée : la position suffit comme clé
           onMomentumScrollEnd={finDefilement} // Met à jour l'indicateur
           renderItem={({ item }) => (
-            <Image
-              source={item}
-              style={{ width: taille.largeur, height: taille.hauteur }}
-              accessibilityIgnoresInvertColors
-            />
+            <Photo uri={item} couleur={couleur} style={{ width: taille.largeur, height: taille.hauteur }} />
           )}
         />
       ) : null}

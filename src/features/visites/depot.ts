@@ -38,7 +38,7 @@ function versVisite(ligne: LigneVisite): Visite {
     statut: ligne.statut,
     passee: joursAvant(ligne.date_visite) < 0, // Date avant aujourd'hui
     mention: mentionDe(ligne.statut, ligne.date_visite),
-    photo: premierePhoto ? { uri: premierePhoto } : null,
+    photo: premierePhoto, // Adresse prête à afficher par le composant Photo (séance 6)
     couleurPhoto: ligne.logement_info?.couleur_photo ?? "#F4C7D6",
     telephoneBailleur: ligne.bailleur?.telephone ?? "",
     whatsappBailleur: ligne.bailleur?.whatsapp || ligne.bailleur?.telephone || "",

@@ -66,7 +66,7 @@ function versLogement(ligne: LigneLogement): Logement {
     note: Number(ligne.note), // numeric arrive parfois en texte : on le convertit
     verifie: ligne.verifie,
     badge: ligne.type === "Colocation" ? { libelle: "Colocation", icone: "people-outline" } : null,
-    photos: (ligne.photos ?? []).map((uri) => ({ uri })), // Une photo en ligne s'affiche avec { uri }
+    photos: ligne.photos ?? [], // Adresses prêtes à afficher par le composant Photo (séance 6)
     couleurPhoto: ligne.couleur_photo,
     equipements,
     bailleur: {
