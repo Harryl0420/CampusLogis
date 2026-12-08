@@ -24,6 +24,7 @@ export function useVisites() {
     total: visites.length,
     prevues: aVenir.length,
     chargement: requete.isPending && Boolean(id), // Premier chargement
+    horsLigne: requete.isPending && requete.fetchStatus === "paused", // Rien en cache et pas de réseau (séance 6)
     erreur: requete.error, // Erreur du dernier chargement
     actualiser: () => void requete.refetch(), // Geste « tirer pour actualiser »
     actualisation: requete.isRefetching, // Roue de l'actualisation

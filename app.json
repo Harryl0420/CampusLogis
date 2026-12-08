@@ -43,7 +43,9 @@
           "photosPermission": "CampusLogis utilise vos photos pour illustrer vos logements.",
           "cameraPermission": "CampusLogis utilise l'appareil photo pour photographier vos logements."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

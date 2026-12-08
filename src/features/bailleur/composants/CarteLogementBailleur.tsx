@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
-import { Image, StyleSheet, View } from "react-native"; // Image, conteneur et outils
+import { StyleSheet, View } from "react-native"; // Conteneur et outils
+import { Photo } from "@/composants/Photo"; // Photo avec cache, ou couleur du logement (séance 6)
 import { Bouton } from "@/composants/Bouton"; // Boutons Modifier, Aperçu, Gérer
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
@@ -31,11 +32,7 @@ export function CarteLogementBailleur({ logement, actions }: Props) {
       <View style={styles.rangee} /* Photo à gauche, textes à droite */>
         <View style={[styles.photo, { backgroundColor: logement.couleurPhoto }]}>
           {logement.photos[0] ? (
-            <Image
-              source={{ uri: logement.photos[0] }}
-              style={styles.image}
-              accessibilityIgnoresInvertColors /* Photo de couverture */
-            />
+            <Photo uri={logement.photos[0]} couleur={logement.couleurPhoto} style={styles.image} />
           ) : (
             <Ionicons name="image-outline" size={28} color={palette.texteSecondaire} /* En attendant la photo */ />
           )}

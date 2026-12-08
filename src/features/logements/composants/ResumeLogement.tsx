@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
-import { Image, StyleSheet, View } from "react-native"; // Image, conteneur et outils
+import { StyleSheet, View } from "react-native"; // Conteneur et outils
+import { Photo } from "@/composants/Photo"; // Photo avec cache, ou couleur du logement (séance 6)
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
@@ -17,7 +18,7 @@ export function ResumeLogement({ logement }: Props) {
     <View style={[styles.carte, { backgroundColor: palette.surface, borderColor: palette.bordure }]}>
       <View style={[styles.photo, { backgroundColor: logement.couleurPhoto }]} /* Photo de 100 dp */>
         {logement.photos[0] ? (
-          <Image source={logement.photos[0]} style={styles.image} accessibilityIgnoresInvertColors />
+          <Photo uri={logement.photos[0]} couleur={logement.couleurPhoto} style={styles.image} />
         ) : null}
         {logement.badge ? (
           <View style={[styles.verifie, { backgroundColor: palette.primaire }]} /* Pastille « Vérifié » */>

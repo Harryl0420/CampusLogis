@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons"; // Jeu d'icônes Ionicons, inclus dans Expo
 import { FlatList, StyleSheet, View } from "react-native"; // Liste défilante, conteneur et outils
+import { BandeauReseau } from "@/composants/BandeauReseau"; // Bandeau hors ligne (séance 6)
 import { Badge } from "@/composants/Badge"; // Pastille « 2 prévues »
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
+import { useEnLigne } from "@/services/reseau"; // État du réseau (séance 6)
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
@@ -15,7 +17,9 @@ import { useVisites } from "../hooks/useVisites"; // Liste, filtre et compteurs
 // Écran 10. Visites : titre, filtres, cartes des visites, puis le conseil CampusLogis
 export function EcranVisites() {
   const { palette } = useTheme(); // Palette claire ou sombre
-  const { filtre, setFiltre, resultats, total, prevues, chargement, erreur, actualiser, actualisation } = useVisites(); // Visites lues sur Supabase
+  const { filtre, setFiltre, resultats, total, prevues, chargement, horsLigne, erreur, actualiser, actualisation } =
+    useVisites(); // Visites lues sur Supabase
+  const enLigne = useEnLigne(); // Vrai si le téléphone est connecté (séance 6)
   return (
     // Seul le bord haut est protégé : en bas, la barre d'onglets gère la zone de sécurité
     <Ecran bords={["top"]}>
@@ -30,6 +34,7 @@ export function EcranVisites() {
         ListHeaderComponent={
           // Titre, pastille, sous-titre et filtres
           <View style={styles.entete}>
+            <BandeauReseau enLigne={enLigne} /* Absent en ligne */ />
             <View style={styles.ligneTitre}>
               <Texte variante="titre" style={styles.extensible}>
                 Mes visites
@@ -43,11 +48,13 @@ export function EcranVisites() {
         ListEmptyComponent={
           // État vide d'un filtre
           <Texte couleur={erreur ? "erreur" : "texteSecondaire"} style={styles.vide}>
-            {chargement
-              ? "Chargement de vos visites…"
-              : erreur
-                ? messageErreur(erreur)
-                : "Aucune visite dans cette liste. Réservez une visite depuis le détail d'un logement."}
+            {horsLigne // Rien en cache et pas de réseau (séance 6)
+              ? "Vous êtes hors ligne : vos visites s'afficheront au retour du réseau."
+              : chargement
+                ? "Chargement de vos visites…"
+                : erreur
+                  ? messageErreur(erreur)
+                  : "Aucune visite dans cette liste. Réservez une visite depuis le détail d'un logement."}
           </Texte>
         }
         renderItem={({ item }) => <CarteVisite visite={item} />}

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
-import { Image, StyleSheet, View } from "react-native"; // Image, conteneur et outils
+import { StyleSheet, View } from "react-native"; // Conteneur et outils
+import { Photo } from "@/composants/Photo"; // Photo avec cache, ou couleur du logement (séance 6)
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { couleursFixes } from "@/theme/couleursFixes"; // Voile et texte posés sur la photo
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
@@ -35,7 +36,7 @@ export function CarteReservation({ logement, visite }: Props) {
 
       <View style={[styles.photo, { backgroundColor: logement.couleurPhoto }]} /* Photo du logement */>
         {logement.photos[0] ? (
-          <Image source={logement.photos[0]} style={styles.image} accessibilityIgnoresInvertColors />
+          <Photo uri={logement.photos[0]} couleur={logement.couleurPhoto} style={styles.image} />
         ) : null}
         <View style={[styles.voile, { backgroundColor: avecOpacite(couleursFixes.voilePhoto, 0.45) }]}>
           <Ionicons name="location-outline" size={16} color={couleursFixes.texteSurPhoto} />

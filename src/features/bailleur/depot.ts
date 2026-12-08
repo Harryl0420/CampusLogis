@@ -1,10 +1,13 @@
+import { randomUUID } from "expo-crypto"; // Identifiants uniques créés sur le téléphone (séance 6)
+import { mettreEnAttente } from "@/services/fileAttente"; // File d'attente des actions hors ligne (séance 6)
+import { envoyerPhotos } from "@/services/photos"; // Envoi des photos dans Supabase Storage (séance 6)
 import { supabase } from "@/services/supabase"; // Client Supabase
 import { formaterDateCourte } from "@/utils/dates"; // « 2026-12-15 » devient « Mardi 15 décembre »
+import { estErreurReseau } from "@/utils/messageErreur"; // Reconnaît une erreur due à l'absence de réseau (séance 6)
 import type { ValeursBien } from "./schemas"; // Valeurs du formulaire d'un logement
 import type { Demande, LogementBailleur, StatutDemande, TypeBien } from "./types"; // Types de la fonctionnalité
 
 // Le dépôt du bailleur : seul fichier de la fonctionnalité qui lit et écrit ses logements, ses photos et ses demandes
-const DOSSIER_PHOTOS = "photos-logements"; // Bucket de Supabase Storage créé par le script SQL
 
 type LigneBien = {
   // Une ligne de la table logements (colonnes utiles au bailleur)
@@ -57,26 +60,6 @@ export async function listerBiens(bailleurId: string): Promise<LogementBailleur[
   return ((data ?? []) as LigneBien[]).map(versBien);
 }
 
-// Envoie une photo du téléphone dans Supabase Storage et renvoie son adresse publique
-async function envoyerPhoto(bailleurId: string, uri: string): Promise<string> {
-  const reponse = await fetch(uri); // Lit le fichier choisi sur le téléphone
-  const contenu = await reponse.arrayBuffer(); // Son contenu binaire
-  const png = uri.toLowerCase().includes(".png"); // Capture d'écran éventuelle
-  const chemin = `${bailleurId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${png ? "png" : "jpg"}`; // Dossier du bailleur, nom unique
-  const { error } = await supabase.storage
-    .from(DOSSIER_PHOTOS)
-    .upload(chemin, contenu, { contentType: png ? "image/png" : "image/jpeg" }); // La politique n'accepte que son propre dossier
-  if (error) throw error;
-  return supabase.storage.from(DOSSIER_PHOTOS).getPublicUrl(chemin).data.publicUrl; // Adresse lisible par les étudiants
-}
-
-// Envoie seulement les photos nouvelles ; celles déjà en ligne (https://...) sont gardées telles quelles
-async function envoyerPhotos(bailleurId: string, photos: readonly string[]): Promise<string[]> {
-  const adresses: string[] = []; // Adresses finales, dans l'ordre choisi
-  for (const photo of photos) adresses.push(photo.startsWith("http") ? photo : await envoyerPhoto(bailleurId, photo)); // Une à une : moins de mémoire
-  return adresses;
-}
-
 function colonnesDe(valeurs: ValeursBien, photos: string[]) {
   // Valeurs du formulaire vers colonnes de la table
   return {
@@ -90,11 +73,22 @@ function colonnesDe(valeurs: ValeursBien, photos: string[]) {
   };
 }
 
-export async function publierBien(bailleurId: string, valeurs: ValeursBien): Promise<void> {
+export type ResultatPublication = "publie" | "en_attente"; // Publié tout de suite, ou gardé pour le retour du réseau (séance 6)
+
+export async function publierBien(bailleurId: string, valeurs: ValeursBien): Promise<ResultatPublication> {
   // Nouveau logement : photos envoyées d'abord, puis la ligne ; le trigger fixe le bailleur, la note et « vérifié »
-  const photos = await envoyerPhotos(bailleurId, valeurs.photos);
-  const { error } = await supabase.from("logements").insert(colonnesDe(valeurs, photos));
-  if (error) throw error;
+  const id = randomUUID(); // Identifiant créé sur le téléphone : si la ligne est envoyée deux fois, la base refuse le doublon
+  let photos = [...valeurs.photos]; // Adresses locales au départ, remplacées par les adresses en ligne après l'envoi
+  try {
+    photos = await envoyerPhotos(bailleurId, valeurs.photos); // Photos dans Storage
+    const { error } = await supabase.from("logements").insert({ id, ...colonnesDe(valeurs, photos) }); // Puis la ligne
+    if (error) throw error;
+    return "publie"; // Réussite : le logement est en ligne
+  } catch (erreur) {
+    if (!estErreurReseau(erreur)) throw erreur; // Autre refus (contrainte, RLS) : l'erreur remonte à l'écran
+    await mettreEnAttente("logements", { id, ...colonnesDe(valeurs, photos) }, bailleurId); // Pas de réseau : la ligne attend dans la file SQLite
+    return "en_attente"; // L'écran l'annonce au bailleur
+  }
 }
 
 export async function modifierBien(bailleurId: string, id: string, valeurs: ValeursBien): Promise<void> {

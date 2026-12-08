@@ -25,7 +25,7 @@ export function EcranDetail() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>(); // Paramètre de l'adresse : « l1 » dans /accueil/l1
   const { estFavori, basculer } = useFavoris(); // Favoris partagés : le cœur met aussi à jour l'onglet Favoris
-  const { logement, chargement } = useLogement(id); // Logement lu sur le serveur, ou null
+  const { logement, chargement, horsLigne } = useLogement(id); // Logement lu sur le serveur, ou null
   const retour = () => (router.canGoBack() ? router.back() : router.replace("/accueil")); // Écran précédent, ou Accueil
 
   if (!logement) {
@@ -33,9 +33,15 @@ export function EcranDetail() {
     return (
       <Ecran bords={["top"]}>
         <View style={styles.introuvable}>
-          <Texte variante="sousTitre">{chargement ? "Chargement…" : "Logement introuvable"}</Texte>
+          <Texte variante="sousTitre">
+            {horsLigne ? "Hors ligne" : chargement ? "Chargement…" : "Logement introuvable"}
+          </Texte>
           <Texte couleur="texteSecondaire" style={styles.centre}>
-            {chargement ? "Le logement arrive du serveur." : "Ce logement n'existe plus ou a été retiré."}
+            {horsLigne // Logement jamais ouvert et pas de réseau (séance 6)
+              ? "Vous êtes hors ligne : ce logement s'affichera au retour du réseau."
+              : chargement
+                ? "Le logement arrive du serveur."
+                : "Ce logement n'existe plus ou a été retiré."}
           </Texte>
           <Bouton libelle="Retour à l'accueil" onPress={() => router.replace("/accueil")} />
         </View>
@@ -57,7 +63,7 @@ export function EcranDetail() {
         <View
           style={[styles.photo, { backgroundColor: logement.couleurPhoto }]} /* Grande photo, sur toute la largeur */
         >
-          <Carrousel photos={logement.photos} indicateur="compteur" />
+          <Carrousel photos={logement.photos} couleur={logement.couleurPhoto} indicateur="compteur" />
           <View style={styles.surPhoto} pointerEvents="box-none" /* Boutons et badge posés sur la photo */>
             <View style={styles.ligneHaut} pointerEvents="box-none">
               <BoutonRond icone="arrow-back" accessibilityLabel="Retour" onPress={retour} />

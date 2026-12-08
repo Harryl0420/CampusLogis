@@ -1,13 +1,14 @@
 import { Roboto_400Regular } from "@expo-google-fonts/roboto/400Regular"; // Fichier de la police Roboto Regular
 import { Roboto_600SemiBold } from "@expo-google-fonts/roboto/600SemiBold"; // Roboto SemiBold
 import { Roboto_700Bold } from "@expo-google-fonts/roboto/700Bold"; // Roboto Bold
-import { QueryClientProvider } from "@tanstack/react-query"; // Rend le cache de TanStack Query accessible à tous les écrans
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"; // Comme QueryClientProvider, et enregistre le cache sur le téléphone (séance 6)
 import { useFonts } from "expo-font"; // Hook de chargement des polices
 import { Stack, useRouter, useSegments } from "expo-router"; // Pile d'écrans, navigation et adresse actuelle
 import * as SplashScreen from "expo-splash-screen"; // Écran de démarrage
 import { StatusBar } from "expo-status-bar"; // Barre d'état du téléphone
 import { useEffect, useRef } from "react"; // Effet de bord, et valeur gardée d'un affichage à l'autre
-import { clientRequetes } from "@/services/requetes"; // Le cache des données du serveur
+import { demarrerSynchronisation } from "@/services/fileAttente"; // Envoi automatique des actions faites hors ligne (séance 6)
+import { clientRequetes, persisteur, UNE_JOURNEE } from "@/services/requetes"; // Le cache des données du serveur et son persisteur
 import { roleDe, suivreSession, useSession } from "@/services/session"; // Session partagée, rôle et abonnement à ses changements
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
 
@@ -28,6 +29,7 @@ export default function RacineLayout() {
   const groupe: string | undefined = segments[0]; // Premier morceau : le groupe ou le dossier affiché
 
   useEffect(() => suivreSession(), []); // Abonnement aux changements de session au montage ; la fonction renvoyée l'arrête au démontage
+  useEffect(() => demarrerSynchronisation(), []); // La file d'attente part au lancement, au retour du réseau et à chaque connexion (séance 6)
   const dernierUtilisateur = useRef<string | null>(null); // Identifiant du dernier utilisateur vu : détecte une nouvelle connexion
   const accueilAOuvrir = useRef(false); // Vrai juste après une connexion : il faudra ouvrir l'accueil du rôle
   useEffect(() => {
@@ -61,7 +63,13 @@ export default function RacineLayout() {
 
   return (
     // Le Provider entoure toute l'application : chaque écran peut utiliser useQuery et useMutation
-    <QueryClientProvider client={clientRequetes}>
+    <PersistQueryClientProvider
+      client={clientRequetes}
+      persistOptions={{
+        persister: persisteur,
+        maxAge: UNE_JOURNEE,
+      }} /* Le cache est relu au lancement, puis enregistré à chaque changement */
+    >
       <StatusBar
         style={mode === "sombre" ? "light" : "dark"} /* Icônes claires en mode sombre, foncées en mode clair */
       />
@@ -83,6 +91,6 @@ export default function RacineLayout() {
           <Stack.Screen name="bailleur" /* Espace bailleur, avec sa propre barre d'onglets */ />
         </Stack.Protected>
       </Stack>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   ); // Fin du rendu
 }

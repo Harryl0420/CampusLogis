@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
-import { Alert, Image, Linking, Pressable, StyleSheet, View } from "react-native"; // Fenêtre système, image, liens externes, zone touchable, conteneur
+import { Alert, Linking, Pressable, StyleSheet, View } from "react-native"; // Fenêtre système, liens externes, zone touchable, conteneur
 import { Badge } from "@/composants/Badge"; // Statut de la visite
 import { Bouton } from "@/composants/Bouton"; // « Contacter le bailleur »
 import { Lien } from "@/composants/Lien"; // « Déposer dossier → »
+import { Photo } from "@/composants/Photo"; // Photo avec cache, ou couleur du logement (séance 6)
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
@@ -20,13 +21,11 @@ export function CarteVisite({ visite }: { visite: Visite }) {
     // Cadre surface
     <View style={[styles.carte, { backgroundColor: palette.surface, borderColor: palette.bordure }]}>
       <View style={styles.rangee} /* Photo à gauche, textes à droite */>
-        <View style={[styles.photo, { backgroundColor: visite.couleurPhoto }]}>
-          {
-            visite.photo ? (
-              <Image source={visite.photo} style={styles.image} accessibilityIgnoresInvertColors />
-            ) : null /* Sans photo : la couleur du logement */
-          }
-        </View>
+        <Photo
+          uri={visite.photo}
+          couleur={visite.couleurPhoto}
+          style={styles.photo} /* Sans photo : la couleur du logement */
+        />
         <View style={styles.textes}>
           <Texte variante="libelle" numberOfLines={1}>
             {visite.logement}
@@ -126,7 +125,6 @@ const styles = StyleSheet.create({
   }, // Fin de la carte
   rangee: { flexDirection: "row", gap: espacements.s + espacements.xs }, // Photo puis textes
   photo: { width: 64, height: 64, borderRadius: rayons.petit, overflow: "hidden" }, // Photo carrée de 64 dp
-  image: { width: "100%", height: "100%" }, // L'image remplit le cadre
   textes: { flex: 1, gap: espacements.xs }, // Les textes prennent la place restante
   ligne: { flexDirection: "row", alignItems: "center", gap: espacements.xs }, // Icône puis texte
   statut: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: espacements.s }, // Badge et mention

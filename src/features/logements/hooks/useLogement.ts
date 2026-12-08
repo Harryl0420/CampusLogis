@@ -8,5 +8,10 @@ export function useLogement(id: string | undefined) {
     queryFn: () => trouverLogement(id ?? ""), // Lecture du logement
     enabled: Boolean(id), // Sans identifiant, aucune requête
   });
-  return { logement: requete.data ?? null, chargement: requete.isPending && Boolean(id), erreur: requete.error }; // null si introuvable
+  return {
+    logement: requete.data ?? null, // null si introuvable
+    chargement: requete.isPending && Boolean(id), // Premier chargement en cours
+    horsLigne: requete.isPending && requete.fetchStatus === "paused", // Logement jamais chargé et pas de réseau (séance 6)
+    erreur: requete.error, // Erreur du chargement, ou null
+  }; // Ce dont les écrans ont besoin
 }

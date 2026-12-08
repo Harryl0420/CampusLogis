@@ -1,14 +1,13 @@
 import { useState } from "react"; // État local
 import {
   FlatList, // Liste défilante, ici horizontale
-  Image, // Photo
   StyleSheet, // Outils de style
   View, // Conteneur
-  type ImageSourcePropType, // Type d'une image
   type LayoutChangeEvent, // Événement de mesure
   type NativeScrollEvent, // Événement de défilement
   type NativeSyntheticEvent, // Enveloppe des événements natifs
 } from "react-native";
+import { Photo } from "./Photo"; // Photo avec cache, ou couleur du logement (séance 6)
 import { Texte } from "./Texte"; // Texte au style de la maquette
 import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
@@ -18,15 +17,18 @@ export type IndicateurCarrousel = "points" | "compteur"; // Points (Accueil) ou 
 
 type Props = {
   // Props du carrousel
-  photos: readonly ImageSourcePropType[]; // Photos à faire défiler
+  photos: readonly string[]; // Adresses des photos à faire défiler (séance 6)
+  couleur: string; // Couleur du logement, visible pendant le chargement (séance 6)
   indicateur?: IndicateurCarrousel; // Points par défaut
 }; // Fin des props
 
 // Carrousel de photos : on fait glisser le doigt pour passer d'une photo à l'autre. Il remplit son parent.
-export function Carrousel({ photos, indicateur = "points" }: Props) {
+export function Carrousel({ photos, couleur, indicateur = "points" }: Props) {
   const { mode, palette } = useTheme(); // Mode et couleurs actifs
   const [taille, setTaille] = useState({ largeur: 0, hauteur: 0 }); // Taille mesurée du cadre
-  const [index, setIndex] = useState(0); // Photo affichée
+  const cle = photos.join("|"); // Identité de la liste de photos : change quand FlashList recycle la carte pour un autre logement (séance 6)
+  const [position, setPosition] = useState({ cle, index: 0 }); // Photo affichée, et pour quelle liste de photos
+  const index = position.cle === cle ? position.index : 0; // Carte recyclée pour un autre logement : on repart de la première photo
   const clair = mode === "sombre" ? palette.texte : palette.fond; // Couleur claire dans les deux modes (posée sur une photo)
   const fonce = mode === "sombre" ? palette.fond : palette.texte; // Couleur foncée dans les deux modes
   const mesurer = (evenement: LayoutChangeEvent) =>
@@ -34,13 +36,15 @@ export function Carrousel({ photos, indicateur = "points" }: Props) {
     setTaille({ largeur: evenement.nativeEvent.layout.width, hauteur: evenement.nativeEvent.layout.height });
   const finDefilement = (evenement: NativeSyntheticEvent<NativeScrollEvent>) => {
     // Appelé quand la photo s'arrête
-    if (taille.largeur > 0) setIndex(Math.round(evenement.nativeEvent.contentOffset.x / taille.largeur)); // Numéro de la photo visible
+    if (taille.largeur > 0)
+      setPosition({ cle, index: Math.round(evenement.nativeEvent.contentOffset.x / taille.largeur) }); // Numéro de la photo visible
   };
   return (
     // Les photos, puis l'indicateur posé par-dessus
     <View style={styles.cadre} onLayout={mesurer}>
       {taille.largeur > 0 ? ( // On attend la mesure : chaque photo prend exactement la largeur du cadre
         <FlatList
+          key={cle}
           data={photos} // Les photos
           horizontal // Défilement horizontal
           pagingEnabled // S'arrête toujours sur une photo entière
@@ -48,11 +52,7 @@ export function Carrousel({ photos, indicateur = "points" }: Props) {
           keyExtractor={(_, position) => String(position)} // Liste fixe, jamais réordonnée : la position suffit comme clé
           onMomentumScrollEnd={finDefilement} // Met à jour l'indicateur
           renderItem={({ item }) => (
-            <Image
-              source={item}
-              style={{ width: taille.largeur, height: taille.hauteur }}
-              accessibilityIgnoresInvertColors
-            />
+            <Photo uri={item} couleur={couleur} style={{ width: taille.largeur, height: taille.hauteur }} />
           )}
         />
       ) : null}
