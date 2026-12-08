@@ -24,6 +24,7 @@ export function useDemandes() {
     enAttente,
     nouvelles: enAttente.filter((d) => d.nouvelle).length, // Le « +2 » du tableau de bord
     chargement: requete.isPending && Boolean(id),
+    horsLigne: requete.isPending && requete.fetchStatus === "paused", // Rien en cache et pas de réseau (séance 6)
     erreur: requete.error,
     actualiser: () => void requete.refetch(), // Geste « tirer pour actualiser »
     actualisation: requete.isRefetching,

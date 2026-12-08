@@ -1,6 +1,8 @@
 import { FlatList, StyleSheet, View } from "react-native"; // Liste défilante, conteneur et outils
+import { BandeauReseau } from "@/composants/BandeauReseau"; // Bandeau hors ligne (séance 6)
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
+import { useEnLigne } from "@/services/reseau"; // État du réseau (séance 6)
 import { espacements } from "@/theme/tokens"; // Mesures de la maquette
 import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
 import { CarteDemande } from "../composants/CarteDemande"; // Carte d'une demande
@@ -8,7 +10,9 @@ import { useDemandes } from "../hooks/useDemandes"; // Demandes partagées avec 
 
 // Onglet Visites du bailleur : les demandes de visite reçues, à accepter ou refuser
 export function EcranDemandesBailleur() {
-  const { demandes, enAttente, repondre, chargement, erreur, erreurReponse, actualiser, actualisation } = useDemandes(); // Demandes lues sur Supabase
+  const { demandes, enAttente, repondre, chargement, horsLigne, erreur, erreurReponse, actualiser, actualisation } =
+    useDemandes(); // Demandes lues sur Supabase
+  const enLigne = useEnLigne(); // Vrai si le téléphone est connecté (séance 6)
   return (
     // Seul le bord haut est protégé : la barre d'onglets gère le bas
     <Ecran bords={["top"]}>
@@ -18,11 +22,13 @@ export function EcranDemandesBailleur() {
         onRefresh={actualiser} // Tirer la liste vers le bas la recharge (nouvelles demandes)
         ListEmptyComponent={
           <Texte couleur={erreur ? "erreur" : "texteSecondaire"} style={styles.vide}>
-            {chargement
-              ? "Chargement des demandes…"
-              : erreur
-                ? messageErreur(erreur)
-                : "Aucune demande pour l'instant : elles arrivent quand un étudiant réserve une visite."}
+            {horsLigne // Rien en cache et pas de réseau (séance 6)
+              ? "Vous êtes hors ligne : les demandes s'afficheront au retour du réseau."
+              : chargement
+                ? "Chargement des demandes…"
+                : erreur
+                  ? messageErreur(erreur)
+                  : "Aucune demande pour l'instant : elles arrivent quand un étudiant réserve une visite."}
           </Texte>
         }
         keyExtractor={(demande) => demande.id} // Clé unique : l'identifiant
@@ -31,6 +37,7 @@ export function EcranDemandesBailleur() {
         ItemSeparatorComponent={() => <View style={styles.separateur} />} // Écart entre deux cartes
         ListHeaderComponent={
           <View style={styles.entete}>
+            <BandeauReseau enLigne={enLigne} /* Absent en ligne */ />
             <Texte variante="titre">Demandes de visite</Texte>
             <Texte couleur="texteSecondaire">
               {enAttente.length > 0

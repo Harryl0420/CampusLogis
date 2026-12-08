@@ -21,7 +21,7 @@ export function EcranDemandeVisite() {
   const router = useRouter(); // Objet de navigation
   const { palette } = useTheme(); // Palette claire ou sombre
   const { id } = useLocalSearchParams<{ id: string }>(); // « l1 » dans /demande/l1
-  const { logement, chargement } = useLogement(id); // Logement lu sur le serveur, ou null
+  const { logement, chargement, horsLigne } = useLogement(id); // Logement lu sur le serveur, ou null
   const { control, handleSubmit, setValue } = useForm({
     // Le formulaire et ses outils
     resolver: zodResolver(schemaDemandeVisite), // Validation par le schéma Zod
@@ -36,7 +36,11 @@ export function EcranDemandeVisite() {
       <Ecran>
         <Retour titre="Demande de visite" />
         <Texte couleur="texteSecondaire" style={styles.introuvable}>
-          {chargement ? "Chargement du logement…" : "Ce logement n'existe plus ou a été retiré."}
+          {horsLigne // Logement jamais ouvert et pas de réseau (séance 6)
+            ? "Vous êtes hors ligne : ce logement s'affichera au retour du réseau."
+            : chargement
+              ? "Chargement du logement…"
+              : "Ce logement n'existe plus ou a été retiré."}
         </Texte>
       </Ecran>
     );

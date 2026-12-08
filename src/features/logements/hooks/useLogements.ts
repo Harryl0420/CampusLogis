@@ -38,6 +38,7 @@ export function useLogements() {
       ),
     resultats: requete.data?.pages.flat() ?? [], // Toutes les pages chargées, mises bout à bout
     chargement: requete.isPending, // Vrai au tout premier chargement
+    horsLigne: requete.isPending && requete.fetchStatus === "paused", // Rien en cache et pas de réseau : la requête attend le retour du réseau (séance 6)
     erreur: requete.error, // Erreur du dernier chargement, ou null
     chargerLaSuite: () => {
       // Page suivante, s'il y en a une et qu'elle n'est pas déjà demandée

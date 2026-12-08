@@ -1,8 +1,10 @@
 import { useRouter } from "expo-router"; // Hook de navigation d'Expo Router
 import { Alert, FlatList, StyleSheet, View } from "react-native"; // Fenêtre système, liste défilante, conteneur et outils
+import { BandeauReseau } from "@/composants/BandeauReseau"; // Bandeau hors ligne (séance 6)
 import { Bouton } from "@/composants/Bouton"; // « Ajouter un nouveau logement »
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
+import { useEnLigne } from "@/services/reseau"; // État du réseau (séance 6)
 import { espacements } from "@/theme/tokens"; // Mesures de la maquette
 import { messageErreur } from "@/utils/messageErreur"; // Erreur de Supabase vers phrase lisible
 import { formaterPrix } from "@/utils/formaterPrix"; // 45000 devient « 45 000 FCFA »
@@ -28,7 +30,9 @@ function apercu(bien: LogementBailleur) {
 // Onglet « Mes biens » : tous les logements du bailleur, le bouton d'ajout, et les boutons Modifier, Aperçu, Gérer
 export function EcranMesBiens() {
   const router = useRouter(); // Objet de navigation
-  const { biens, occupes, total, basculerStatut, chargement, erreur, actualiser, actualisation } = useBiens(); // Biens lus sur Supabase
+  const { biens, occupes, total, basculerStatut, chargement, horsLigne, erreur, actualiser, actualisation } =
+    useBiens(); // Biens lus sur Supabase
+  const enLigne = useEnLigne(); // Vrai si le téléphone est connecté (séance 6)
   return (
     // Seul le bord haut est protégé : la barre d'onglets gère le bas
     <Ecran bords={["top"]}>
@@ -42,6 +46,7 @@ export function EcranMesBiens() {
         ItemSeparatorComponent={() => <View style={styles.separateur} />} // Écart entre deux cartes
         ListHeaderComponent={
           <View style={styles.entete}>
+            <BandeauReseau enLigne={enLigne} /* Absent en ligne */ />
             <Texte variante="titre">Mes biens</Texte>
             <Texte couleur="texteSecondaire">{`${total} logement${total > 1 ? "s" : ""} • ${occupes} occupé${occupes > 1 ? "s" : ""}`}</Texte>
             <Bouton
@@ -54,11 +59,13 @@ export function EcranMesBiens() {
         }
         ListEmptyComponent={
           <Texte couleur={erreur ? "erreur" : "texteSecondaire"} style={styles.vide}>
-            {chargement
-              ? "Chargement de vos biens…"
-              : erreur
-                ? messageErreur(erreur)
-                : "Ajoutez votre premier logement : il sera proposé aux étudiants."}
+            {horsLigne // Rien en cache et pas de réseau (séance 6)
+              ? "Vous êtes hors ligne : les demandes s'afficheront au retour du réseau."
+              : chargement
+                ? "Chargement des demandes…"
+                : erreur
+                  ? messageErreur(erreur)
+                  : "Aucune demande pour l'instant : elles arrivent quand un étudiant réserve une visite."}
           </Texte>
         }
         renderItem={({ item }) => (

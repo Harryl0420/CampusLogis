@@ -7,6 +7,7 @@ import { ChampFormulaire } from "@/composants/ChampFormulaire"; // Champ de sais
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Retour } from "@/composants/Retour"; // En-tête avec la flèche de retour
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
+import { useEnLigne } from "@/services/reseau"; // État du réseau (séance 6)
 import { espacements, rayons } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
 import { formaterDateLongue } from "@/utils/dates"; // « 25/11/2026 » devient « Mercredi 25 novembre 2026 »
@@ -33,7 +34,8 @@ export function EcranPaiement() {
     message?: string;
   }>(); // /paiement/l1?date=...&creneau=...&message=...
   const demande = useDemanderVisite(); // mutate pour créer la visite, isPending pendant l'envoi, error en cas d'échec
-  const { logement, chargement } = useLogement(id); // La caution vient du serveur, jamais de l'écran précédent
+  const { logement, chargement, horsLigne } = useLogement(id); // La caution vient du serveur, jamais de l'écran précédent
+  const enLigne = useEnLigne(); // Payer exige le réseau : la demande n'est pas mise en file d'attente (séance 6)
   const { control, handleSubmit } = useForm({
     // Le formulaire et ses outils
     resolver: zodResolver(schemaPaiement), // Validation par le schéma Zod
@@ -48,7 +50,11 @@ export function EcranPaiement() {
       <Ecran>
         <Retour />
         <Texte couleur="texteSecondaire" style={styles.introuvable}>
-          {chargement ? "Chargement du logement…" : "Ce logement n'existe plus ou a été retiré."}
+          {horsLigne // Logement jamais ouvert et pas de réseau (séance 6)
+            ? "Vous êtes hors ligne : ce logement s'affichera au retour du réseau."
+            : chargement
+              ? "Chargement du logement…"
+              : "Ce logement n'existe plus ou a été retiré."}
         </Texte>
       </Ecran>
     );
@@ -141,14 +147,18 @@ export function EcranPaiement() {
           </View>
         </ScrollView>
         <View style={styles.bas} /* Bouton fixe, dans la zone du pouce */>
-          {demande.error ? ( // Message seulement en cas d'échec, juste au-dessus du bouton
+          {!enLigne ? ( // Hors ligne : on explique pourquoi le bouton est désactivé (séance 6)
+            <Texte variante="legende" couleur="texteSecondaire" style={styles.erreur}>
+              Connexion requise pour payer et réserver la visite.
+            </Texte>
+          ) : demande.error ? ( // Message seulement en cas d'échec, juste au-dessus du bouton
             <Texte variante="legende" couleur="erreur" style={styles.erreur}>
               {messageErreur(demande.error)}
             </Texte>
           ) : null}
           <Bouton
             libelle={demande.isPending ? "Envoi de la demande…" : `Confirmer le paiement (${montant})`} // Le montant est rappelé sur le bouton
-            etat={demande.isPending ? "desactive" : "normal"} // Pas de double demande pendant l'envoi
+            etat={demande.isPending || !enLigne ? "desactive" : "normal"} // Désactivé pendant l'envoi (pas de double demande) et hors ligne
             icone="checkmark-circle-outline" // Coche de la maquette
             positionIcone="debut" // Avant le libellé
             onPress={payer} // Valide le formulaire avant de continuer

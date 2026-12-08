@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons"; // Icônes Ionicons
 import { FlashList } from "@shopify/flash-list"; // Liste qui recycle ses cellules (séance 6)
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native"; // Roue de chargement, fenêtre système, conteneur et outils
+import { BandeauReseau } from "@/composants/BandeauReseau"; // Bandeau hors ligne (séance 6)
 import { Bouton } from "@/composants/Bouton"; // Bouton « Réessayer »
 import { Ecran } from "@/composants/Ecran"; // Cadre commun des écrans
 import { Lien } from "@/composants/Lien"; // Liens « Détails » et « Carte »
 import { Texte } from "@/composants/Texte"; // Texte au style de la maquette
+import { useEnLigne } from "@/services/reseau"; // État du réseau (séance 6)
 import { polices } from "@/theme/polices"; // Graisse des textes en gras
 import { espacements, rayons, tailleTactileMin } from "@/theme/tokens"; // Mesures de la maquette
 import { useTheme } from "@/theme/useTheme"; // Couleurs du mode actif
@@ -87,16 +89,19 @@ export function EcranAccueil() {
     typeSuivant,
     resultats,
     chargement,
+    horsLigne,
     erreur,
     chargerLaSuite,
     chargementSuite,
     actualiser,
     actualisation,
   } = useLogements(); // Toute la logique est dans le hook, qui lit les logements sur Supabase page par page
+  const enLigne = useEnLigne(); // Vrai si le téléphone est connecté (séance 6)
   return (
     // Seul le bord haut est protégé : en bas, la barre d'onglets gère la zone de sécurité
     <Ecran bords={["top"]}>
       <View style={[styles.bandeau, { backgroundColor: palette.surface }]} /* Recherche et filtres, fixes */>
+        <BandeauReseau enLigne={enLigne} /* Absent en ligne : l'écran est alors identique à la séance 5 */ />
         <BarreRecherche valeur={recherche} surChangement={setRecherche} />
         <Filtres
           triParPrix={triParPrix} // Filtre « Prix »
@@ -113,8 +118,12 @@ export function EcranAccueil() {
         ListHeaderComponent={EnTeteListe} // Carte « Baux sécurisés » et titre de section
         ItemSeparatorComponent={Separateur} // Écart m entre deux cartes
         ListEmptyComponent={
-          // Ce qui s'affiche quand il n'y a aucune carte : chargement, erreur, ou aucun logement
-          chargement ? (
+          // Ce qui s'affiche quand il n'y a aucune carte : hors ligne, chargement, erreur, ou aucun logement
+          horsLigne ? (
+            <Texte couleur="texteSecondaire" style={styles.vide}>
+              {"Vous êtes hors ligne : les logements s'afficheront au retour du réseau."}
+            </Texte>
+          ) : chargement ? (
             <ActivityIndicator color={palette.primaire} style={styles.vide} /* Premier chargement */ />
           ) : erreur ? (
             <View style={styles.erreur}>

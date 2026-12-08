@@ -36,6 +36,7 @@ export function useBiens() {
     occupes: biens.filter((b) => b.statut === "Occupé").length, // Pour la carte « 3/5 Occupés »
     revenus: biens.filter((b) => b.statut === "Occupé").reduce((somme, b) => somme + b.prix, 0), // Loyers des logements occupés
     chargement: requete.isPending && Boolean(id),
+    horsLigne: requete.isPending && requete.fetchStatus === "paused", // Rien en cache et pas de réseau (séance 6)
     erreur: requete.error,
     actualiser: () => void requete.refetch(), // Geste « tirer pour actualiser »
     actualisation: requete.isRefetching,

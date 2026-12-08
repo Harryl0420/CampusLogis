@@ -1,6 +1,7 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister"; // Enregistre le cache dans un stockage asynchrone (séance 6)
 import { focusManager, QueryClient } from "@tanstack/react-query"; // Le cache des données du serveur, et le suivi du premier plan
 import { AppState } from "react-native"; // Indique si l'application est au premier plan
+import "./reseau"; // Branche TanStack Query sur l'état du réseau (le fichier agit dès son import, séance 6)
 import { ecrire, lire, supprimer } from "./stockage"; // Le stockage clé-valeur isolé dans un seul fichier
 
 export const UNE_JOURNEE = 1000 * 60 * 60 * 24; // 24 heures, en millisecondes
